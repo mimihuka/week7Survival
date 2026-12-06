@@ -2,6 +2,7 @@ package week7.engine;
 
 import week7.content.Content;
 import week7.model.Attributes;
+import week7.model.Ending;
 import week7.model.GameEvent;
 import week7.model.GameState;
 import week7.model.Option;
@@ -121,7 +122,7 @@ public class GameEngine {
         List<GameEvent> pool = new ArrayList<GameEvent>();
         int total = 0;
         for (GameEvent e : Content.randomEvents()) {
-            if (e.rule == null || e.rule.allows(state)) {
+            if (e.allows(state)) {
                 pool.add(e);
                 total += e.weight;
             }
@@ -207,13 +208,15 @@ public class GameEngine {
         phase = ENDED;
         current = null;
         int score = finalScore();
-        String ending;
-        if (score >= 82) ending = "一、传说中的第七周幸存者";
-        else if (score >= 65) ending = "二、有惊无险";
-        else if (score >= 48) ending = "三、勉强活着";
-        else ending = "四、这一周把你打败了";
-        title = ending;
-        StringBuilder sb = new StringBuilder("Week 7 结束了。综合分 " + score + " / 100。\n\n");
+        Ending ending = Content.endings().get(Content.endings().size() - 1);
+        for (Ending e : Content.endings()) {
+            if (score >= e.minScore) {
+                ending = e;
+                break;
+            }
+        }
+        title = ending.title;
+        StringBuilder sb = new StringBuilder("Week 7 结束了。综合分 " + score + " / 100。\n" + ending.text + "\n\n");
         for (Task t : state.tasks.values()) {
             sb.append(t.name).append("：进度 ").append(t.getProgress())
                     .append("，质量 ").append(t.getQuality()).append('\n');
@@ -222,7 +225,7 @@ public class GameEngine {
             sb.append(r.getKey()).append("：").append(r.getValue()).append('\n');
         }
         text = sb.toString();
-        state.log("游戏结束：" + ending);
+        state.log("游戏结束：" + ending.title);
     }
 
     public int finalScore() {

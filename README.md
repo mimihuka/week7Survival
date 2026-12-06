@@ -9,9 +9,12 @@ campus map, work on three assignments, attend fixed classes and presentations,
 and deal with random events while keeping six stats in balance. The game ends
 on its own and gives one of four endings. (In-game text is in Chinese.)
 
-This is the slimmed-down version: about 1,000 lines of code (not counting
-comments or blank lines) in 16 files. The UI is plain Swing components on a
-plain gray map; the location and event photos come from `resources/images/`.
+This is the slimmed-down version: about 1,000 lines of Java (not counting
+comments or blank lines). The UI is plain Swing components on a plain gray map;
+the location and event photos come from `resources/images/`. All story content
+(schedule, events, choices, results, locations, tasks, endings) lives in
+`resources/story.json`, which you can edit in a browser with
+`editor/story-editor.html` (see section 7).
 
 ---
 
@@ -31,7 +34,7 @@ java -jar Week7SurvivalTrial.jar
 
 ```powershell
 javac -encoding UTF-8 -d build (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName })
-Copy-Item -Recurse -Force resources\images build\
+Copy-Item -Recurse -Force resources\images, resources\story.json build\
 java -cp build week7.App
 ```
 
@@ -39,13 +42,15 @@ java -cp build week7.App
 
 ```bash
 javac -encoding UTF-8 -d build $(find src -name '*.java')
-cp -r resources/images build/
+cp -r resources/images resources/story.json build/
 java -cp build week7.App
 ```
 
-Copying the images into `build/` puts them inside the JAR when you re-package.
-If you skip it, the game still finds them in `resources/images/` as long as you
-run it from the project folder; a missing image just leaves that spot blank.
+Copying the images and `story.json` into `build/` puts them inside the JAR
+when you re-package. If you skip it, the game still finds them in `resources/`
+as long as you run it from the project folder; a missing image just leaves that
+spot blank. If `story.json` is missing or has a mistake (for example an event
+ID that does not exist), the game shows an error dialog naming the problem.
 
 On JDK 9 or newer, add `--release 8` to `javac` so the classes still run on Java 8.
 
@@ -73,21 +78,25 @@ follows the project's progress and quality.
 ## 4. Code structure
 
 ```
-src/week7/App.java                 Entry point: opens MainFrame
+src/week7/App.java                 Entry point: loads the story, opens MainFrame
 src/week7/model/                   Data classes
     Stats                          6 stats (academic, stress, energy, life, health, money)
     Attributes                     4 starting attributes and their multipliers
     Task                           assignment with progress / quality, can be submitted
     GameEvent, Option, Outcome     event -> buttons -> possible results
+    Ending                         final title and text for a score range
     ScheduleEntry                  fixed event at a set time (sorted in a PriorityQueue)
     Location                       map rectangle and the actions available there
     GameState                      everything that changes during one game
 src/week7/engine/GameEngine.java   Game loop, time, settlement, random events, ending
-src/week7/content/Content.java     All tasks, events, schedule entries and locations
+src/week7/content/Content.java     Reads and checks resources/story.json
+src/week7/content/Json.java        Small JSON parser (no libraries needed)
 src/week7/ui/MainFrame.java        The only window: stats bar, event text, buttons, log
 src/week7/ui/MapPanel.java         Campus map: gray background, one clickable photo per location
 src/week7/ui/Images.java           Loads and caches images from resources/images
+resources/story.json               All story content
 resources/images/                  locations/*, events/*, portrait, seal
+editor/story-editor.html           Browser editor for story.json
 src/week7/test/SelfTest.java       Headless automatic test
 ```
 
@@ -145,6 +154,7 @@ newest first), `ArrayList` (options, outcomes, locations).
    off (only when energy is below 30).
 7. **Ending:** at Thursday 24:00 the score out of 100 is
    `academic x 0.4 + (100 - stress) x 0.15 + life x 0.15 + health x 0.2 + Final Project score / 10`.
+   The endings and their score thresholds are in `story.json`; by default
    82 or more: "Legendary Week 7 survivor"; 65 or more: "Close call";
    48 or more: "Barely alive"; below that: "This week beat you". The ending
    shows every task's result and each presentation's result. "Play again"
@@ -156,3 +166,28 @@ newest first), `ArrayList` (options, outcomes, locations).
   70 and 89, so the balance still needs playtesting with real players.
 - The previous full version (roles, random backgrounds, optional events, more
   tests) is on the `main` branch.
+
+## 7. Editing the story
+
+Open `editor/story-editor.html` in a browser (Chrome or Edge work best),
+click **打开 story.json** and pick `resources/story.json`.
+
+- **流程总览** (overview) shows the game loop, the 7-day schedule, what each
+  location offers, the random events with their chances, and the endings.
+  Click any card to open that event.
+- Each **event** page lets you edit the title and text, every choice
+  (required money, whether it is a "performance" choice) and every result
+  (chance weight, minutes, stat changes, task progress/quality, task submission).
+  Tick "作为随机事件" to make it a random event with a weight and an optional
+  stat condition. Changing an event ID updates every reference to it.
+- **日程表**, **地点**, **任务** and **结局** edit the schedule, locations,
+  tasks and endings.
+- **检查** runs the same checks as the game. **保存** writes back to the file
+  in Chrome/Edge; in other browsers it downloads a new `story.json` that you
+  copy over `resources/story.json`.
+
+Rules the game relies on: task `T_PROJECT` must exist (it gives the final
+bonus); a performance choice needs exactly 3 results (good, okay, bad); stat
+names are `academic`, `stress`, `energy`, `life`, `health`, `money`. After
+editing, rebuild (or at least copy `story.json` into `build/`) and run the
+self-test.

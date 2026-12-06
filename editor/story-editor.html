@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Week 7 剧情编辑器</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #222; background: #f2f2f2; }
+  header { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #333; color: #fff; }
+  header b { margin-right: 12px; }
+  #status { margin-left: auto; font-size: 13px; opacity: .85; }
+  button { font: inherit; padding: 3px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
+  button.small { padding: 0 6px; font-size: 12px; }
+  button.danger { color: #b00; border-color: #d99; }
+  .wrap { display: flex; min-height: calc(100vh - 44px); }
+  nav { width: 230px; flex: none; padding: 8px; background: #fff; border-right: 1px solid #ddd; overflow-y: auto; max-height: calc(100vh - 44px); position: sticky; top: 44px; }
+  nav a { display: block; padding: 2px 6px; color: #222; text-decoration: none; border-radius: 3px; cursor: pointer; }
+  nav a:hover { background: #eee; } nav a.on { background: #ffe2b8; }
+  nav h4 { margin: 10px 0 2px; font-size: 12px; color: #888; }
+  main { flex: 1; padding: 16px 20px; max-width: 1100px; }
+  h2 { margin: 0 0 12px; } h3 { margin: 22px 0 8px; }
+  .box { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 10px 12px; margin: 8px 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+  label { color: #555; font-size: 13px; }
+  input, select, textarea { font: inherit; padding: 2px 4px; border: 1px solid #bbb; border-radius: 3px; }
+  input.n { width: 64px; } textarea { width: 100%; min-height: 48px; }
+  .opt { border-left: 4px solid #f0a030; } .out { background: #fafafa; border-left: 4px solid #6a9ad0; margin-left: 18px; }
+  .chip { display: inline-block; margin: 2px; padding: 1px 8px; border-radius: 10px; background: #e8eef8; border: 1px solid #b9c8e0; cursor: pointer; font-size: 13px; }
+  .chip.r { background: #fbe9e9; border-color: #e0b9b9; } .chip.t { background: #e9f6e9; border-color: #b9e0b9; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .day { background: #fff; border: 1px solid #ccc; border-radius: 6px; padding: 6px; min-height: 120px; }
+  .day h5 { margin: 0 0 4px; font-size: 13px; } .day .chip { display: block; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .flow span { background: #fff; border: 1px solid #aaa; border-radius: 4px; padding: 4px 8px; }
+  .flow i { font-style: normal; color: #888; }
+  .err { color: #b00; } .muted { color: #888; font-size: 13px; }
+  table { border-collapse: collapse; background: #fff; } td, th { border: 1px solid #ddd; padding: 3px 6px; text-align: left; }
+</style>
+</head>
+<body>
+<header>
+  <b>Week 7 剧情编辑器</b>
+  <button id="open">打开 story.json</button>
+  <button id="save">保存</button>
+  <button id="check">检查</button>
+  <input id="file" type="file" accept=".json" hidden>
+  <span id="status">先点「打开」，选择项目里的 resources/story.json</span>
+</header>
+<div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<script>
+// 编辑器只改一个对象 S（就是 story.json 的内容），改完点保存写回文件。
+const STATS = { academic: '学业', stress: '压力', energy: '精力', life: '生活', health: '健康', money: '金钱' };
+const ABILITIES = { stem: '理科能力', humanities: '文科能力' };
+const DAYS = ['', '12/04 周五', '12/05 周六', '12/06 周日', '12/07 周一', '12/08 周二', '12/09 周三', '12/10 周四'];
+let S = null, handle = null, view = 'overview', dirty = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------- 打开 / 保存 ----------
+$('open').onclick = async () => {
+  if (!window.showOpenFilePicker) return $('file').click();
+  try { [handle] = await showOpenFilePicker({ types: [{ accept: { 'application/json': ['.json'] } }] }); load(await (await handle.getFile()).text()); }
+  catch (e) { if (e.name !== 'AbortError') alert(e.message); }
+};
+$('file').onchange = async e => { handle = null; load(await e.target.files[0].text()); e.target.value = ''; };
+function load(text) {
+  try { S = JSON.parse(text); } catch (e) { return alert('不是有效的 JSON：' + e.message); }
+  for (const k of ['tasks', 'locations', 'schedule', 'events', 'endings']) S[k] = S[k] || [];
+  dirty = false; status('已打开' + (handle ? '：' + handle.name : '（保存时会下载新文件）')); go('overview');
+}
+$('save').onclick = async () => {
+  if (!S) return;
+  const errors = validate();
+  if (errors.length && !confirm('有 ' + errors.length + ' 个问题，游戏会启动失败：\n\n' + errors.slice(0, 8).join('\n') + '\n\n仍然保存吗？')) return;
+  const text = JSON.stringify(S, null, 2) + '\n';
+  if (handle && handle.createWritable) {
+    const w = await handle.createWritable(); await w.write(text); await w.close();
+    status('已保存到 ' + handle.name);
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'story.json'; a.click();
+    status('已下载 story.json，请用它替换 resources/story.json');
+  }
+  dirty = false;
+};
+$('check').onclick = () => { if (!S) return; const e = validate(); alert(e.length ? e.join('\n') : '没有发现问题。'); };
+window.onbeforeunload = () => dirty ? '还没保存' : undefined;
+function status(t) { $('status').textContent = t; }
+
+// ---------- 小工具 ----------
+const ev = id => S.events.find(e => e.id === id);
+const ids = list => list.map(x => x.id);
+const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+const sortedSchedule = () => S.schedule.map((s, i) => ({ s, i })).sort((a, b) => a.s.day - b.s.day || toMin(a.s.time) - toMin(b.s.time));
+function kindOf(id) {
+  const e = ev(id);
+  if (e && e.random) return '随机事件';
+  if (S.schedule.some(s => s.event === id)) return '固定日程';
+  if (S.tasks.some(t => t.event === id)) return '做任务';
+  if (S.locations.some(l => l.actions.includes(id))) return '地点行动';
+  return '未使用';
+}
+function usedBy(id) {
+  const u = [];
+  S.schedule.forEach(s => s.event === id && u.push('日程：' + DAYS[s.day] + ' ' + s.time + ' ' + s.name));
+  S.tasks.forEach(t => t.event === id && u.push('任务：' + t.name));
+  S.locations.forEach(l => l.actions.includes(id) && u.push('地点行动：' + l.name));
+  return u;
+}
+const chip = (id, cls = '') => `<span class="chip ${cls}" data-go="ev:${esc(id)}">${esc(ev(id) ? ev(id).title : '⚠ ' + id)}</span>`;
+const sel = (path, value, choices, blank) => `<select data-p="${path}">${blank !== undefined ? `<option value="">${blank}</option>` : ''}${
+  Object.entries(choices).map(([k, v]) => `<option value="${esc(k)}"${k === value ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+const inp = (path, value, cls = '', type = 'text') => `<input class="${cls}" data-p="${path}" data-t="${cls === 'n' ? 'n' : 's'}" type="${type}" value="${esc(value)}">`;
+const area = (path, value) => `<textarea data-p="${path}" data-t="s">${esc(value)}</textarea>`;
+const evChoices = () => Object.fromEntries(S.events.map(e => [e.id, e.title + '（' + e.id + '）']));
+const taskChoices = () => Object.fromEntries(S.tasks.map(t => [t.id, t.name]));
+const locChoices = () => Object.fromEntries(S.locations.map(l => [l.id, l.name]));
+
+// 路径形如 "events.3.options.0.text"
+function getP(path) { return path.split('.').reduce((o, k) => o == null ? o : o[k], S); }
+function setP(path, value) {
+  const keys = path.split('.'), last = keys.pop();
+  let o = S;
+  for (const k of keys) { if (o[k] == null) o[k] = {}; o = o[k]; }
+  if (value === undefined) delete o[last]; else o[last] = value;
+}
+
+// ---------- 左侧导航 ----------
+function renderNav() {
+  const groups = {};
+  S.events.forEach(e => (groups[kindOf(e.id)] = groups[kindOf(e.id)] || []).push(e));
+  let h = ['overview:流程总览', 'schedule:日程表', 'locations:地点', 'tasks:任务', 'endings:结局']
+    .map(x => x.split(':')).map(([k, t]) => `<a data-go="${k}" class="${view === k ? 'on' : ''}">${t}</a>`).join('');
+  for (const g of ['固定日程', '地点行动', '做任务', '随机事件', '未使用']) {
+    if (!groups[g]) continue;
+    h += `<h4>${g}</h4>` + groups[g].map(e => `<a data-go="ev:${esc(e.id)}" class="${view === 'ev:' + e.id ? 'on' : ''}">${esc(e.title)}</a>`).join('');
+  }
+  $('nav').innerHTML = h + `<h4></h4><button data-act="newEvent">+ 新事件</button>`;
+}
+function go(v) { view = v; renderNav(); render(); window.scrollTo(0, 0); }
+function render() {
+  const [k, id] = view.split(/:(.*)/);
+  $('main').innerHTML = k === 'ev' ? eventView(S.events.findIndex(e => e.id === id)) : VIEWS[k]();
+}
+
+// ---------- 各个页面 ----------
+const VIEWS = {
+  overview() {
+    const total = S.events.filter(e => e.random).reduce((s, e) => s + (e.random.weight || 0), 0);
+    const days = [1, 2, 3, 4, 5, 6, 7].map(d => `<div class="day"><h5>第 ${d} 天 ${DAYS[d]}</h5>${
+      sortedSchedule().filter(x => x.s.day === d).map(x => `<span class="chip" data-go="ev:${esc(x.s.event)}">${esc(x.s.time + ' ' + x.s.name)}</span>`).join('')
+      || '<span class="muted">全天自由</span>'}</div>`).join('');
+    return `<h2>流程总览</h2>
+      <div class="box flow"><span>周五 08:00 开始</span><i>→</i><span>到点的固定日程？</span><i>是 →</i><span>日程事件</span><i>/ 否 →</i>
+        <span>20% 概率抽随机事件</span><i>/ 没抽中 →</i><span>自由时间：移动、做任务、地点行动</span><i>→</i>
+        <span>选项</span><i>→</i><span>按概率出一个结果（改数值、推进任务、花时间）</span><i>→ 回到开头 … 周四 24:00 →</i><span>结局</span></div>
+      <p class="muted">做事途中碰到下一个固定日程会被打断，效果按做了的时间打折。随机事件只在一个结果结束后才可能出现。</p>
+      <h3>一周日程（点击查看事件）</h3><div class="days">${days}</div>
+      <h3>自由时间能做什么</h3><div class="box">${S.locations.map(l => `<div class="row"><b style="width:80px">${esc(l.name)}</b>${
+        l.actions.map(a => chip(a)).join('')}${S.tasks.filter(t => t.location === l.id).map(t => chip(t.event, 't')).join('')}</div>`).join('')}
+        <p class="muted">蓝色 = 地点行动，绿色 = 做任务（会自动走到任务所在地点）。</p></div>
+      <h3>随机事件</h3><div class="box">${S.events.filter(e => e.random).map(e => `<div class="row">${chip(e.id, 'r')}
+        <span class="muted">权重 ${e.random.weight || 0}（约 ${total ? Math.round(100 * (e.random.weight || 0) / total) : 0}%）${cond(e.random)}</span></div>`).join('')}</div>
+      <h3>结局</h3><div class="box">综合分 = 学业×0.4 + (100−压力)×0.15 + 生活×0.15 + 健康×0.2 + Final Project 得分÷10（提交了才算）
+        ${[...S.endings].sort((a, b) => b.minScore - a.minScore).map(e => `<div class="row"><b>≥ ${e.minScore}</b> ${esc(e.title)}：<span class="muted">${esc(e.text)}</span></div>`).join('')}</div>`;
+  },
+  schedule() {
+    return `<h2>日程表</h2><p class="muted">到了这个时间就强制发生对应事件。第 4 天（周一）开始上课。</p><table>
+      <tr><th>哪天</th><th>时间</th><th>显示名称</th><th>事件</th><th></th></tr>${sortedSchedule().map(({ s, i }) => `<tr>
+      <td>${sel(`schedule.${i}.day`, String(s.day), Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(d => [d, d + ' ' + DAYS[d]])))}</td>
+      <td>${inp(`schedule.${i}.time`, s.time, '', 'time')}</td><td>${inp(`schedule.${i}.name`, s.name)}</td>
+      <td>${sel(`schedule.${i}.event`, s.event, evChoices())} <button class="small" data-go="ev:${esc(s.event)}">打开</button></td>
+      <td><button class="small danger" data-del="schedule.${i}">删除</button></td></tr>`).join('')}</table>
+      <p><button data-act="addSchedule">+ 加一条日程</button></p>`;
+  },
+  locations() {
+    return `<h2>地点</h2><p class="muted">坐标按 1000×680 的地图写。地点图片放在 resources/images/locations/地点ID.jpg。</p>${S.locations.map((l, i) => `<div class="box">
+      <div class="row"><b>${esc(l.id)}</b> 名称 ${inp(`locations.${i}.name`, l.name)} x ${inp(`locations.${i}.x`, l.x, 'n')} y ${inp(`locations.${i}.y`, l.y, 'n')}
+      宽 ${inp(`locations.${i}.w`, l.w, 'n')} 高 ${inp(`locations.${i}.h`, l.h, 'n')} <button class="small danger" data-del="locations.${i}">删除地点</button></div>
+      <div class="row"><label>可做的事：</label>${l.actions.map((a, j) => `${chip(a)}<button class="small" data-del="locations.${i}.actions.${j}">×</button>`).join(' ')}
+      <select data-addaction="${i}"><option value="">+ 加一个行动…</option>${Object.entries(evChoices()).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></div></div>`).join('')}
+      <button data-act="addLocation">+ 新地点</button>`;
+  },
+  tasks() {
+    return `<h2>任务</h2><p class="muted">自由时间可以随时做任务。T_PROJECT 必须存在（结算加分用）。</p>${S.tasks.map((t, i) => `<div class="box"><div class="row">
+      <b>${esc(t.id)}</b> 名称 ${inp(`tasks.${i}.name`, t.name)} 地点 ${sel(`tasks.${i}.location`, t.location, locChoices())}
+      能力 ${sel(`tasks.${i}.ability`, t.ability, ABILITIES)} 事件 ${sel(`tasks.${i}.event`, t.event, evChoices())} ${chip(t.event, 't')}
+      <button class="small danger" data-del="tasks.${i}">删除</button></div></div>`).join('')}<button data-act="addTask">+ 新任务</button>`;
+  },
+  endings() {
+    return `<h2>结局</h2><p class="muted">从分数最高的结局往下找，第一个「综合分 ≥ 最低分」的就是结局；都不满足用最低的那个。</p>${S.endings.map((e, i) => `<div class="box">
+      <div class="row">最低分 ${inp(`endings.${i}.minScore`, e.minScore, 'n')} 标题 ${inp(`endings.${i}.title`, e.title)}
+      <button class="small danger" data-del="endings.${i}">删除</button></div>${area(`endings.${i}.text`, e.text)}</div>`).join('')}
+      <button data-act="addEnding">+ 新结局</button>`;
+  },
+};
+function cond(r) {
+  if (!r.stat) return '，随时可能';
+  return '，条件：' + STATS[r.stat] + (r.min != null ? ' ≥ ' + r.min : '') + (r.max != null ? ' ≤ ' + r.max : '');
+}
+
+function eventView(i) {
+  if (i < 0) return '<p class="err">找不到这个事件。</p>';
+  const e = S.events[i], p = `events.${i}`, used = usedBy(e.id);
+  let h = `<h2>${esc(e.title)} <span class="muted">${kindOf(e.id)}</span></h2><div class="box">
+    <div class="row">ID ${inp(p + '.id', e.id)} 标题 ${inp(p + '.title', e.title)} <button class="small danger" data-act="delEvent" data-i="${i}">删除事件</button></div>
+    <label>开场文字</label>${area(p + '.text', e.text)}
+    <div class="row muted">${used.length ? '在这里出现：' + used.map(esc).join('；') : (e.random ? '' : '还没有地方用到它，可以在日程 / 地点 / 任务里引用。')}</div>
+    <div class="row"><label><input type="checkbox" data-act="toggleRandom" data-i="${i}"${e.random ? ' checked' : ''}> 作为随机事件</label>${e.random ? `
+      权重 ${inp(p + '.random.weight', e.random.weight, 'n')} 条件 ${sel(p + '.random.stat', e.random.stat || '', STATS, '无')}
+      ${e.random.stat ? `≥ ${inp(p + '.random.min', e.random.min, 'n')} ≤ ${inp(p + '.random.max', e.random.max, 'n')}<span class="muted">（空着 = 不限）</span>` : ''}` : ''}</div></div>`;
+  e.options.forEach((o, j) => {
+    const q = `${p}.options.${j}`, perf = !!o.performance;
+    h += `<div class="box opt"><div class="row"><b>选项 ${j + 1}</b> ${inp(q + '.text', o.text)} 需要金钱 ${inp(q + '.money', o.money, 'n')}
+      表现类 ${sel(q + '.performance', o.performance || '', taskChoices(), '否')} <button class="small danger" data-del="${q}">删除选项</button></div>
+      ${perf ? '<div class="muted">表现类：结果按该任务的完成度抽（≥80 分 75/20/5%，≥50 分 45/40/15%，否则 15/35/50%），必须正好 3 个结果：好 / 一般 / 差。</div>' : ''}`;
+    o.outcomes.forEach((r, k) => {
+      const rp = `${q}.outcomes.${k}`;
+      h += `<div class="box out"><div class="row"><b>${perf ? ['好', '一般', '差'][k] || '多余' : '结果 ' + (k + 1)}</b>
+        ${perf ? '' : '概率权重 ' + inp(rp + '.chance', r.chance, 'n')} 耗时(分钟) ${inp(rp + '.minutes', r.minutes, 'n')}
+        <button class="small danger" data-del="${rp}">删除结果</button></div>${area(rp + '.text', r.text)}
+        <div class="row">${Object.entries(STATS).map(([s, n]) => `${n} ${inp(`${rp}.stats.${s}`, (r.stats || {})[s], 'n')}`).join(' ')}</div>
+        <div class="row">推进任务 ${sel(rp + '.task.id', r.task ? r.task.id : '', taskChoices(), '无')}${r.task ? ` 进度 + ${inp(rp + '.task.progress', r.task.progress, 'n')}
+          质量 + ${inp(rp + '.task.quality', r.task.quality, 'n')}` : ''} 提交任务 ${sel(rp + '.submit', r.submit || '', taskChoices(), '无')}</div></div>`;
+    });
+    h += `<button class="small" data-add="${q}.outcomes">+ 加结果</button></div>`;
+  });
+  return h + `<button data-add="${p}.options">+ 加选项</button>`;
+}
+
+// ---------- 修改 ----------
+document.addEventListener('input', e => {
+  const path = e.target.dataset.p;
+  if (!path || e.target.tagName === 'SELECT' || path.endsWith('.id')) return;
+  let v = e.target.value;
+  if (e.target.dataset.t === 'n') v = v.trim() === '' || isNaN(v) ? undefined : Math.round(Number(v));
+  setP(path, v); tidy(path); dirty = true;
+  if (/title$/.test(path)) renderNav();
+});
+document.addEventListener('change', e => {
+  const t = e.target, path = t.dataset.p;
+  if (t.dataset.addaction !== undefined) {
+    if (t.value) S.locations[t.dataset.addaction].actions.push(t.value);
+  } else if (path && path.endsWith('.id') && t.tagName === 'INPUT') {
+    if (!renameEvent(getP(path), t.value.trim())) return render();
+  } else if (path && t.tagName === 'SELECT') {
+    let v = t.value || undefined;
+    if (path.endsWith('.day')) v = Number(v);
+    setP(path, v); tidy(path);
+    if (path.endsWith('.task.id') && v && getP(path.replace(/\.id$/, '.progress')) === undefined) {
+      setP(path.replace(/\.id$/, '.progress'), 10); setP(path.replace(/\.id$/, '.quality'), 5);
+    }
+    if (path.endsWith('.performance') && v) { const o = getP(path.replace(/\.performance$/, '')); while (o.outcomes.length < 3) o.outcomes.push(newOutcome()); }
+  } else return;
+  dirty = true; renderNav(); render();
+});
+// 空的可选项删掉，保持 story.json 干净
+function tidy(path) {
+  const m = path.match(/^(.*\.outcomes\.\d+)\.(stats|task)\./);
+  if (m) {
+    const r = getP(m[1]);
+    if (r.stats && !Object.keys(r.stats).length) delete r.stats;
+    if (r.task && !r.task.id) delete r.task;
+  }
+  const rnd = path.match(/^(events\.\d+\.random)\.stat$/);
+  if (rnd && !getP(path)) { const r = getP(rnd[1]); delete r.min; delete r.max; }
+}
+function renameEvent(old, id) {
+  if (!id || id === old) return false;
+  if (ev(id)) { alert('已经有事件叫 ' + id); return false; }
+  ev(old).id = id;
+  S.schedule.forEach(s => s.event === old && (s.event = id));
+  S.tasks.forEach(t => t.event === old && (t.event = id));
+  S.locations.forEach(l => l.actions = l.actions.map(a => a === old ? id : a));
+  dirty = true; go('ev:' + id); return true;
+}
+const newOutcome = () => ({ chance: 100, text: '结果文字', minutes: 60 });
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-go],[data-del],[data-add],[data-act]');
+  if (!t || t.tagName === 'INPUT' && t.type !== 'checkbox' || t.tagName === 'SELECT') return;
+  const d = t.dataset;
+  if (d.go) return go(d.go);
+  if (d.del) {
+    const keys = d.del.split('.'), idx = Number(keys.pop());
+    if (!confirm('确定删除？')) return;
+    getP(keys.join('.')).splice(idx, 1);
+  } else if (d.add) {
+    getP(d.add).push(d.add.endsWith('options') ? { text: '新选项', outcomes: [newOutcome()] } : newOutcome());
+  } else ACTIONS[d.act](t);
+  dirty = true; renderNav(); render();
+});
+const ACTIONS = {
+  newEvent() {
+    const id = prompt('新事件的 ID（英文，比如 E_RAIN）：', 'E_NEW');
+    if (!id) return; if (ev(id)) return alert('已经有这个 ID 了');
+    S.events.push({ id, title: '新事件', text: '事件描述', options: [{ text: '选项', outcomes: [newOutcome()] }] });
+    view = 'ev:' + id;
+  },
+  delEvent(t) {
+    const e = S.events[t.dataset.i], used = usedBy(e.id);
+    if (!confirm((used.length ? '这些地方还在用它：\n' + used.join('\n') + '\n\n' : '') + '确定删除事件 ' + e.title + '？')) return;
+    S.events.splice(t.dataset.i, 1); view = 'overview';
+  },
+  toggleRandom(t) { const e = S.events[t.dataset.i]; if (t.checked) e.random = { weight: 20 }; else delete e.random; },
+  addSchedule() { S.schedule.push({ day: 4, time: '09:00', name: '新日程', event: S.events[0].id }); },
+  addLocation() {
+    const id = prompt('新地点的 ID（英文，也是图片文件名）：'); if (!id) return;
+    S.locations.push({ id, name: '新地点', x: 400, y: 60, w: 200, h: 120, actions: [] });
+  },
+  addTask() {
+    const id = prompt('新任务的 ID（英文，比如 T_ESSAY）：'); if (!id) return;
+    S.tasks.push({ id, name: '新任务', event: S.events[0].id, location: S.locations[0].id, ability: 'stem' });
+  },
+  addEnding() { S.endings.push({ minScore: 0, title: '新结局', text: '结局文字' }); },
+};
+
+// ---------- 检查（和游戏启动时的检查一致） ----------
+function validate() {
+  const err = [], evIds = ids(S.events), taskIds = ids(S.tasks), locIds = ids(S.locations);
+  const dup = list => list.filter((x, i) => list.indexOf(x) !== i);
+  dup(evIds).forEach(x => err.push('事件 ID 重复：' + x));
+  if (!taskIds.includes('T_PROJECT')) err.push('缺少任务 T_PROJECT');
+  S.tasks.forEach(t => {
+    if (!evIds.includes(t.event)) err.push('任务 ' + t.name + ' 的事件不存在：' + t.event);
+    if (!locIds.includes(t.location)) err.push('任务 ' + t.name + ' 的地点不存在：' + t.location);
+  });
+  S.schedule.forEach(s => {
+    if (!evIds.includes(s.event)) err.push('日程 ' + s.name + ' 的事件不存在：' + s.event);
+    if (!/^\d{1,2}:\d{2}$/.test(s.time || '')) err.push('日程 ' + s.name + ' 的时间格式不对');
+  });
+  S.locations.forEach(l => l.actions.forEach(a => evIds.includes(a) || err.push('地点 ' + l.name + ' 的行动不存在：' + a)));
+  S.events.forEach(e => {
+    if (!e.options.length) err.push('事件 ' + e.title + ' 没有选项');
+    e.options.forEach(o => {
+      if (!o.outcomes.length) err.push('事件 ' + e.title + ' 的选项「' + o.text + '」没有结果');
+      if (o.performance && (!taskIds.includes(o.performance) || o.outcomes.length !== 3)) err.push('事件 ' + e.title + ' 的表现类选项需要正好 3 个结果');
+      o.outcomes.forEach(r => {
+        if (r.task && !taskIds.includes(r.task.id)) err.push('事件 ' + e.title + ' 推进了不存在的任务');
+        if (r.submit && !taskIds.includes(r.submit)) err.push('事件 ' + e.title + ' 提交了不存在的任务');
+      });
+    });
+  });
+  if (!S.endings.length) err.push('至少要有一个结局');
+  return err;
+}
+</script>
+</body>
+</html>

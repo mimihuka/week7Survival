@@ -61,7 +61,7 @@ public class SelfTest {
             } else if (g.getPhase() == GameEngine.RESULT) {
                 g.continueGame();
             } else if (doTasks && r.nextBoolean()) {
-                g.startTask(new String[]{Content.PROJECT, Content.PRESENTATION, Content.SIMULATION}[r.nextInt(3)]);
+                g.startTask(Content.tasks().get(r.nextInt(Content.tasks().size())).id);
             } else {
                 String[] places = {"dorm", "dining", "student", "gym", "outdoor"};
                 g.moveTo(places[r.nextInt(places.length)]);
