@@ -188,7 +188,7 @@ public class Content {
         return list;
     }
 
-    /** 坐标按 1000 x 680 的地图来写，和 images/map/campus.png 上的照片位置对齐。 */
+    /** 坐标按 1000 x 680 的地图来写，界面按窗口大小缩放。 */
     public static List<Location> locations() {
         List<Location> list = new ArrayList<Location>();
         list.add(new Location("dorm", "宿舍", 55, 65, 225, 160, "E_SLEEP", "E_REST"));

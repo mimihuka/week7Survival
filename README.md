@@ -10,8 +10,8 @@ and deal with random events while keeping six stats in balance. The game ends
 on its own and gives one of four endings. (In-game text is in Chinese.)
 
 This is the slimmed-down version: about 1,000 lines of code (not counting
-comments or blank lines) in 16 files. The UI is plain Swing components; the
-campus map and location/event photos come from `resources/images/`.
+comments or blank lines) in 16 files. The UI is plain Swing components on a
+plain gray map; the location and event photos come from `resources/images/`.
 
 ---
 
@@ -85,9 +85,9 @@ src/week7/model/                   Data classes
 src/week7/engine/GameEngine.java   Game loop, time, settlement, random events, ending
 src/week7/content/Content.java     All tasks, events, schedule entries and locations
 src/week7/ui/MainFrame.java        The only window: stats bar, event text, buttons, log
-src/week7/ui/MapPanel.java         Campus map (campus.png) with clickable location boxes
+src/week7/ui/MapPanel.java         Campus map: gray background, one clickable photo per location
 src/week7/ui/Images.java           Loads and caches images from resources/images
-resources/images/                  map/campus.png, locations/*, events/*, portrait, seal
+resources/images/                  locations/*, events/*, portrait, seal
 src/week7/test/SelfTest.java       Headless automatic test
 ```
 
