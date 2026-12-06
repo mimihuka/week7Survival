@@ -9,7 +9,7 @@ campus map, work on three assignments, attend fixed classes and presentations,
 and deal with random events while keeping six stats in balance. The game ends
 on its own and gives one of four endings. (In-game text is in Chinese.)
 
-This is the slimmed-down version: about 1,000 lines of Java (not counting
+This is the slimmed-down version: about 1,200 lines of Java (not counting
 comments or blank lines). The UI is plain Swing components on a plain gray map;
 the location and event photos come from `resources/images/`. All story content
 (schedule, events, choices, results, locations, tasks, endings) lives in
@@ -66,45 +66,51 @@ source root) and run `week7.App`.
 ## 3. Test
 
 ```bash
-java -cp build week7.test.SelfTest
+java -cp build week7.SelfTest
 ```
 
-This runs without opening a window. It plays 200 random games and checks that
-each one reaches Thursday 24:00 with all four CS201 lectures. It also checks
-the attribute budget, that the same seed gives the same result, that
-"play again" still has the full schedule, and that the Final Project bonus
-follows the project's progress and quality.
+This runs without opening a window. It checks that `story.json` loads, plays
+200 random games and checks that each one reaches Thursday 24:00 with all four
+CS201 lectures, that "play again" still has the full schedule, that the Final
+Project bonus follows the project's progress and quality, and that a broken
+story file is reported as an error.
 
 ## 4. Code structure
 
+All classes are in one package, `week7`, and only use what CS201 covered:
+classes and objects, `ArrayList`, `HashMap`, `PriorityQueue` with
+`Comparable`, `ArrayDeque` used as a stack, recursion, exceptions and
+`Scanner` for reading files. Swing is used for the window.
+
 ```
-src/week7/App.java                 Entry point: loads the story, opens MainFrame
-src/week7/model/                   Data classes
-    Stats                          6 stats (academic, stress, energy, life, health, money)
-    Attributes                     4 starting attributes and their multipliers
-    Task                           assignment with progress / quality, can be submitted
-    GameEvent, Option, Outcome     event -> buttons -> possible results
-    Ending                         final title and text for a score range
-    ScheduleEntry                  fixed event at a set time (sorted in a PriorityQueue)
-    Location                       map rectangle and the actions available there
-    GameState                      everything that changes during one game
-src/week7/engine/GameEngine.java   Game loop, time, settlement, random events, ending
-src/week7/content/Content.java     Reads and checks resources/story.json
-src/week7/content/Json.java        Small JSON parser (no libraries needed)
-src/week7/ui/MainFrame.java        The only window: stats bar, event text, buttons, log
-src/week7/ui/MapPanel.java         Campus map: gray background, one clickable photo per location
-src/week7/ui/Images.java           Loads and caches images from resources/images
-resources/story.json               All story content
-resources/images/                  locations/*, events/*, portrait, seal
-editor/story-editor.html           Browser editor for story.json
-src/week7/test/SelfTest.java       Headless automatic test
+src/week7/App.java          Entry point: loads the story, opens the window
+src/week7/Game.java         One game: player stats, tasks, time, schedule, rules, ending
+src/week7/Story.java        Reads resources/story.json and checks every ID exists
+src/week7/Json.java         Small recursive JSON reader (no libraries needed)
+src/week7/Event.java        An event: title, text, options (and random-event weight/condition)
+src/week7/Option.java       One button in an event, with its possible outcomes
+src/week7/Outcome.java      One result: minutes, stat changes, task progress, submission
+src/week7/Task.java         An assignment with progress / quality, can be submitted
+src/week7/ScheduleEntry.java  Fixed event at a set time (Comparable, kept in a PriorityQueue)
+src/week7/Location.java     A map rectangle and the actions available there
+src/week7/Ending.java       Final title and text for a score range
+src/week7/MainFrame.java    The window: stats bar, picture, event text, buttons, log; loads images
+src/week7/MapPanel.java     Campus map: gray background, one clickable photo per location
+src/week7/SelfTest.java     Headless automatic test
+resources/story.json        All story content
+resources/images/           locations/*, events/*, portrait, seal
+editor/story-editor.html    Browser editor for story.json (JavaScript, not part of the Java program)
 ```
 
-Dependencies go one way: `ui -> engine -> model` and `content -> model`.
-The engine has no Swing code.
-Data structures used: `HashMap` / `LinkedHashMap` (events, tasks, stats by
-name), `PriorityQueue` (schedule ordered by time), `ArrayDeque` (recent log,
-newest first), `ArrayList` (options, outcomes, locations).
+Data structures and where they are used:
+
+| Structure | Used for |
+|---|---|
+| `ArrayList` | tasks, locations, options, outcomes, endings, presentation results |
+| `HashMap` | events by ID; the six stats by name; an outcome's stat changes; image cache |
+| `PriorityQueue<ScheduleEntry>` | the fixed schedule, always giving the next event in time order |
+| `ArrayDeque` (as a stack) | the log: newest entry on top, at most 30 kept |
+| recursion | `Json.readValue` reads nested `{ }` and `[ ]` by calling itself |
 
 ## 5. How to play
 
