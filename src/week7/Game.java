@@ -198,12 +198,13 @@ public class Game {
         if (stop == tomorrow) {
             // 真的到了第二天：自动回宿舍睡了一觉，效果用 story.txt 里“睡觉”事件的结果
             Outcome sleep = story.events.get("E_SLEEP").options.get(0).outcomes.get(0);
+            HashMap<String, Integer> before = new HashMap<String, Integer>(stats);
             for (String key : sleep.stats.keySet()) {
                 addStat(key, sleep.stats.get(key));
             }
             location = "dorm";
             actionsToday = 0; // 新的一天，重新计数
-            addLog(clock() + " Day over. You went back to the dorm and slept.");
+            addLog(clock() + " Day over. You went back to the dorm and slept." + changeText(before));
         }
         next(false); // 看看现在是日程、游戏结束，还是新一天的自由时间
     }
@@ -325,7 +326,8 @@ public class Game {
         }
         double efficiency = energyEfficiency(); // 效率按做事之前的精力算
 
-        // 2. 改数值（按比例打折）
+        // 2. 改数值（按比例打折）。先复制一份改之前的数值，最后好算出变化了多少
+        HashMap<String, Integer> before = new HashMap<String, Integer>(stats);
         for (String key : o.stats.keySet()) {
             double delta = o.stats.get(key) * ratio;
             if (key.equals("stress") && delta > 0) {
@@ -353,12 +355,38 @@ public class Game {
 
         // 5. 过时间，显示结果
         time = end;
-        text = o.text;
+        String changes = changeText(before); // 例如 " (Energy -10, Stress +5)"，没变化就是空字符串
+        text = o.text + changes;
         if (used < o.minutes) {
             text += "\n\n(Time's up: you only got " + used + " minutes in before you had to go.)";
         }
-        addLog(clock() + " " + title + ": " + o.text);
+        addLog(clock() + " " + title + ": " + o.text + changes);
         phase = RESULT;
+    }
+
+    /**
+     * 和 before 比，现在每项数值变了多少，写成 " (Academic +3, Money -25)"。
+     * 按 STAT_KEYS 的顺序检查，没变的不写；一项都没变就返回空字符串（不加括号）。
+     */
+    private String changeText(HashMap<String, Integer> before) {
+        String result = "";
+        for (int i = 0; i < STAT_KEYS.length; i++) {
+            int delta = stat(STAT_KEYS[i]) - before.get(STAT_KEYS[i]);
+            if (delta != 0) {
+                if (result.length() > 0) {
+                    result += ", ";
+                }
+                String sign = "";
+                if (delta > 0) {
+                    sign = "+"; // 负数自己带 "-"，正数要手动加 "+"
+                }
+                result += STAT_NAMES[i] + " " + sign + delta;
+            }
+        }
+        if (result.length() == 0) {
+            return "";
+        }
+        return " (" + result + ")";
     }
 
     /** 下一个固定日程的开始时间；没有日程了就是游戏结束时间。做事和走路都不能越过它。 */
