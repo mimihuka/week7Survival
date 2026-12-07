@@ -36,7 +36,6 @@ public class Game {
     public int stem, humanities, resilience, wealth;  // 开局分配的属性：理科、文科、心理韧性、家庭经济，每项 1~5
     public HashMap<String, Integer> stats = new HashMap<String, Integer>(); // 六项数值，例如 "energy" -> 80
     public ArrayList<Task> tasks = new ArrayList<Task>();      // 这一局的三个任务
-    public ArrayList<String> results = new ArrayList<String>(); // 每次展示的结果，结局时显示
     public ArrayDeque<String> log = new ArrayDeque<String>();   // 日志，当栈用：最新的一条在最上面
     public int time;          // 现在的时间（从周五 00:00 开始的分钟数）
     public String location;   // 现在在哪个地点
@@ -75,7 +74,6 @@ public class Game {
             tasks.add(new Task(t.id, t.name, t.eventId, t.locationId, t.ability));
         }
 
-        results.clear();
         log.clear();
         schedule.clear();
         schedule.addAll(story.schedule); // 把所有固定日程放进优先队列
@@ -257,8 +255,6 @@ public class Game {
         } else if (r < good + normal) {
             index = 1;
         }
-        String[] words = {"好", "一般", "差"};
-        results.add(title + "：" + words[index]); // 记下来，结局时显示
         return option.outcomes.get(index);
     }
 
@@ -339,23 +335,20 @@ public class Game {
         phase = ENDED;
         current = null;
         int score = finalScore();
-        // endings 已经按分数从高到低排好，第一个满足条件的就是结局；都不满足就用最后一个
-        Ending ending = story.endings.get(story.endings.size() - 1);
-        for (Ending e : story.endings) {
-            if (score >= e.minScore) {
-                ending = e;
+        // 结局在文件里按分数从高到低写，第一个满足条件的就是结局；都不满足就用最后一个
+        int chosen = story.endingScores.size() - 1;
+        for (int i = 0; i < story.endingScores.size(); i++) {
+            if (score >= story.endingScores.get(i)) {
+                chosen = i;
                 break;
             }
         }
-        title = ending.title;
-        text = "Week 7 结束了。综合分 " + score + " / 100。\n" + ending.text + "\n\n";
+        title = story.endingTitles.get(chosen);
+        text = "Week 7 结束了。综合分 " + score + " / 100。\n" + story.endingTexts.get(chosen) + "\n\n";
         for (Task t : tasks) {
             text += t.name + "：进度 " + t.progress + "，质量 " + t.quality + "\n";
         }
-        for (String r : results) {
-            text += r + "\n";
-        }
-        addLog("游戏结束：" + ending.title);
+        addLog("游戏结束：" + title);
     }
 
     /**
@@ -429,15 +422,6 @@ public class Game {
             return "周四 12/10 24:00";
         }
         return timeText(time);
-    }
-
-    /** 下一个固定日程，显示在界面顶部。 */
-    public String nextScheduleText() {
-        ScheduleEntry e = schedule.peek();
-        if (e == null) {
-            return "没有更多安排";
-        }
-        return timeText(e.time) + " " + e.name;
     }
 
     /** 把分钟数变成 "周一 12/07 13:15"：除以 1440 得到第几天，余数是当天的分钟。 */

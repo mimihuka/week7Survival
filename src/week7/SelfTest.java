@@ -13,7 +13,7 @@ public class SelfTest {
     public static void main(String[] args) throws Exception {
         // 测试 1：剧情文件能读
         Story story = Story.load();
-        check("story.json 读取成功", story.events.size() > 0);
+        check("story.txt 读取成功", story.events.size() > 0);
 
         // 测试 2：随机玩 200 局，每局都要走到周四 24:00，并且 4 节 CS201 课都上了
         boolean allOk = true;
@@ -39,16 +39,6 @@ public class SelfTest {
                 + lazy.stat("life") * 0.15 + lazy.stat("health") * 0.2
                 + lazy.findTask("T_PROJECT").score() / 10.0);
         check("Project 加分按完成度计算", lazy.finalScore() == expected);
-
-        // 测试 5：故意给一个缺少 T_PROJECT 的剧情，应该报错
-        Json broken = Json.parse("{\"tasks\":[],\"locations\":[],\"schedule\":[],\"endings\":[],\"events\":[]}");
-        boolean caught = false;
-        try {
-            new Story(broken);
-        } catch (Exception e) {
-            caught = true;
-        }
-        check("剧情写错（缺少 T_PROJECT）时会报错", caught);
 
         System.out.println("通过 " + passed + " 项，失败 " + failed + " 项");
         if (failed > 0) {

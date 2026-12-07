@@ -6,7 +6,7 @@ package week7;
  * 到截止时间会被提交，提交以后就不能再改了。
  */
 public class Task {
-    public String id;          // 在 story.json 里用的名字，例如 "T_PROJECT"
+    public String id;          // 在 story.txt 里用的名字，例如 "T_PROJECT"
     public String name;        // 显示给玩家看的名字
     public String eventId;     // 点“做任务”按钮时打开哪个事件
     public String locationId;  // 要在哪个地点做（不在的话会先走过去）

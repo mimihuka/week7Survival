@@ -9,11 +9,11 @@ campus map, work on three assignments, attend fixed classes and presentations,
 and deal with random events while keeping six stats in balance. The game ends
 on its own and gives one of four endings. (In-game text is in Chinese.)
 
-This is the slimmed-down version: about 1,200 lines of Java (not counting
+This is the slimmed-down version: about 920 lines of Java (not counting
 comments or blank lines). The UI is plain Swing components on a plain gray map;
 the location and event photos come from `resources/images/`. All story content
 (schedule, events, choices, results, locations, tasks, endings) lives in
-`resources/story.json`, which you can edit in a browser with
+`resources/story.txt`, which you can edit in a browser with
 `editor/story-editor.html` (see section 7).
 
 ---
@@ -34,7 +34,7 @@ java -jar Week7SurvivalTrial.jar
 
 ```powershell
 javac -encoding UTF-8 -d build (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object { $_.FullName })
-Copy-Item -Recurse -Force resources\images, resources\story.json build\
+Copy-Item -Recurse -Force resources\images, resources\story.txt build\
 java -cp build week7.App
 ```
 
@@ -42,15 +42,15 @@ java -cp build week7.App
 
 ```bash
 javac -encoding UTF-8 -d build $(find src -name '*.java')
-cp -r resources/images resources/story.json build/
+cp -r resources/images resources/story.txt build/
 java -cp build week7.App
 ```
 
-Copying the images and `story.json` into `build/` puts them inside the JAR
+Copying the images and `story.txt` into `build/` puts them inside the JAR
 when you re-package. If you skip it, the game still finds them in `resources/`
 as long as you run it from the project folder; a missing image just leaves that
-spot blank. If `story.json` is missing or has a mistake (for example an event
-ID that does not exist), the game shows an error dialog naming the problem.
+spot blank. If `story.txt` is missing, the game shows an error dialog. The game
+does not check the story for mistakes; use the editor's **检查** button for that.
 
 On JDK 9 or newer, add `--release 8` to `javac` so the classes still run on Java 8.
 
@@ -69,48 +69,44 @@ source root) and run `week7.App`.
 java -cp build week7.SelfTest
 ```
 
-This runs without opening a window. It checks that `story.json` loads, plays
+This runs without opening a window. It checks that `story.txt` loads, plays
 200 random games and checks that each one reaches Thursday 24:00 with all four
-CS201 lectures, that "play again" still has the full schedule, that the Final
-Project bonus follows the project's progress and quality, and that a broken
-story file is reported as an error.
+CS201 lectures, that "play again" still has the full schedule, and that the
+Final Project bonus follows the project's progress and quality.
 
 ## 4. Code structure
 
 All classes are in one package, `week7`, and only use what CS201 covered:
 classes and objects, `ArrayList`, `HashMap`, `PriorityQueue` with
-`Comparable`, `ArrayDeque` used as a stack, recursion, exceptions and
-`Scanner` for reading files. Swing is used for the window.
+`Comparable`, `ArrayDeque` used as a stack, exceptions and `Scanner` for
+reading files. Swing is used for the window.
 
 ```
 src/week7/App.java          Entry point: loads the story, opens the window
 src/week7/Game.java         One game: player stats, tasks, time, schedule, rules, ending
-src/week7/Story.java        Reads resources/story.json and checks every ID exists
-src/week7/Json.java         Small recursive JSON reader (no libraries needed)
+src/week7/Story.java        Reads resources/story.txt line by line with Scanner; also holds the endings
 src/week7/Event.java        An event: title, text, options (and random-event weight/condition)
 src/week7/Option.java       One button in an event, with its possible outcomes
 src/week7/Outcome.java      One result: minutes, stat changes, task progress, submission
 src/week7/Task.java         An assignment with progress / quality, can be submitted
 src/week7/ScheduleEntry.java  Fixed event at a set time (Comparable, kept in a PriorityQueue)
 src/week7/Location.java     A map rectangle and the actions available there
-src/week7/Ending.java       Final title and text for a score range
 src/week7/MainFrame.java    The window: stats bar, picture, event text, buttons, log; loads images
 src/week7/MapPanel.java     Campus map: gray background, one clickable photo per location
 src/week7/SelfTest.java     Headless automatic test
-resources/story.json        All story content
+resources/story.txt         All story content
 resources/images/           locations/*, events/*, portrait, seal
-editor/story-editor.html    Browser editor for story.json (JavaScript, not part of the Java program)
+editor/story-editor.html    Browser editor for story.txt (JavaScript, not part of the Java program)
 ```
 
 Data structures and where they are used:
 
 | Structure | Used for |
 |---|---|
-| `ArrayList` | tasks, locations, options, outcomes, endings, presentation results |
+| `ArrayList` | tasks, locations, options, outcomes, endings (three parallel lists) |
 | `HashMap` | events by ID; the six stats by name; an outcome's stat changes; image cache |
 | `PriorityQueue<ScheduleEntry>` | the fixed schedule, always giving the next event in time order |
 | `ArrayDeque` (as a stack) | the log: newest entry on top, at most 30 kept |
-| recursion | `Json.readValue` reads nested `{ }` and `[ ]` by calling itself |
 
 ## 5. How to play
 
@@ -118,7 +114,7 @@ Data structures and where they are used:
    STEM and humanities (how much each hour of work adds to a task), resilience
    (how fast stress grows), and family wealth (starting money = 50 + 50 x wealth).
 2. **Main window:**
-   - Top: current time, the next fixed event and the six stats.
+   - Top: current time and the six stats.
    - Top left: the student portrait. The window icon is the campus seal.
    - Left: the campus map. Click a building photo to walk there (10 minutes).
    - Right: a photo of where you are (in free time) or that place's event
@@ -160,10 +156,10 @@ Data structures and where they are used:
    off (only when energy is below 30).
 7. **Ending:** at Thursday 24:00 the score out of 100 is
    `academic x 0.4 + (100 - stress) x 0.15 + life x 0.15 + health x 0.2 + Final Project score / 10`.
-   The endings and their score thresholds are in `story.json`; by default
+   The endings and their score thresholds are in `story.txt`; by default
    82 or more: "Legendary Week 7 survivor"; 65 or more: "Close call";
    48 or more: "Barely alive"; below that: "This week beat you". The ending
-   shows every task's result and each presentation's result. "Play again"
+   shows every task's progress and quality. "Play again"
    starts a completely fresh game.
 
 ## 6. Known limitations
@@ -176,7 +172,7 @@ Data structures and where they are used:
 ## 7. Editing the story
 
 Open `editor/story-editor.html` in a browser (Chrome or Edge work best),
-click **打开 story.json** and pick `resources/story.json`.
+click **打开 story.txt** and pick `resources/story.txt`.
 
 - **流程总览** (overview) shows the game loop, the 7-day schedule, what each
   location offers, the random events with their chances, and the endings.
@@ -188,12 +184,12 @@ click **打开 story.json** and pick `resources/story.json`.
   stat condition. Changing an event ID updates every reference to it.
 - **日程表**, **地点**, **任务** and **结局** edit the schedule, locations,
   tasks and endings.
-- **检查** runs the same checks as the game. **保存** writes back to the file
-  in Chrome/Edge; in other browsers it downloads a new `story.json` that you
-  copy over `resources/story.json`.
+- **检查** checks every ID and rule before you save. **保存** writes back to the file
+  in Chrome/Edge; in other browsers it downloads a new `story.txt` that you
+  copy over `resources/story.txt`.
 
 Rules the game relies on: task `T_PROJECT` must exist (it gives the final
 bonus); a performance choice needs exactly 3 results (good, okay, bad); stat
 names are `academic`, `stress`, `energy`, `life`, `health`, `money`. After
-editing, rebuild (or at least copy `story.json` into `build/`) and run the
+editing, rebuild (or at least copy `story.txt` into `build/`) and run the
 self-test.

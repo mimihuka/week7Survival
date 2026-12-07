@@ -27,7 +27,7 @@ import java.util.HashMap;
 
 /**
  * 游戏的主窗口（继承 JFrame）。布局用 BorderLayout：
- *   上（NORTH）：头像、时间、下一个日程、六项数值
+ *   上（NORTH）：头像、时间、六项数值
  *   中（CENTER）：地图 MapPanel
  *   右（EAST）：图片、事件文字、按钮
  *   下（SOUTH）：日志
@@ -123,8 +123,8 @@ public class MainFrame extends JFrame {
 
     /** 按 Game 现在的状态，把整个界面重新画一遍。每按一次按钮都会调用。 */
     public void refresh() {
-        // ---- 顶部：时间、下一个日程、六项数值（用 HTML 的 <br> 换行） ----
-        String top = "<html><b>" + game.clock() + "</b>　下一项：" + game.nextScheduleText() + "<br>";
+        // ---- 顶部：时间和六项数值（用 HTML 的 <br> 换行） ----
+        String top = "<html><b>" + game.clock() + "</b><br>";
         for (int i = 0; i < Game.STAT_KEYS.length; i++) {
             top += Game.STAT_NAMES[i] + " " + game.stat(Game.STAT_KEYS[i]) + "　";
         }

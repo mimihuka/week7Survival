@@ -40,15 +40,15 @@
 <body>
 <header>
   <b>Week 7 剧情编辑器</b>
-  <button id="open">打开 story.json</button>
+  <button id="open">打开 story.txt</button>
   <button id="save">保存</button>
   <button id="check">检查</button>
-  <input id="file" type="file" accept=".json" hidden>
-  <span id="status">先点「打开」，选择项目里的 resources/story.json</span>
+  <input id="file" type="file" accept=".txt" hidden>
+  <span id="status">先点「打开」，选择项目里的 resources/story.txt</span>
 </header>
 <div class="wrap"><nav id="nav"></nav><main id="main"></main></div>
 <script>
-// 编辑器只改一个对象 S（就是 story.json 的内容），改完点保存写回文件。
+// 编辑器只改一个对象 S（story.txt 读进来后的内容），改完点保存时再写回 story.txt 的格式。
 const STATS = { academic: '学业', stress: '压力', energy: '精力', life: '生活', health: '健康', money: '金钱' };
 const ABILITIES = { stem: '理科能力', humanities: '文科能力' };
 const DAYS = ['', '12/04 周五', '12/05 周六', '12/06 周日', '12/07 周一', '12/08 周二', '12/09 周三', '12/10 周四'];
@@ -59,12 +59,12 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 // ---------- 打开 / 保存 ----------
 $('open').onclick = async () => {
   if (!window.showOpenFilePicker) return $('file').click();
-  try { [handle] = await showOpenFilePicker({ types: [{ accept: { 'application/json': ['.json'] } }] }); load(await (await handle.getFile()).text()); }
+  try { [handle] = await showOpenFilePicker({ types: [{ accept: { 'text/plain': ['.txt'] } }] }); load(await (await handle.getFile()).text()); }
   catch (e) { if (e.name !== 'AbortError') alert(e.message); }
 };
 $('file').onchange = async e => { handle = null; load(await e.target.files[0].text()); e.target.value = ''; };
 function load(text) {
-  try { S = JSON.parse(text); } catch (e) { return alert('不是有效的 JSON：' + e.message); }
+  try { S = parseTxt(text); } catch (e) { return alert('读取失败：' + e.message); }
   for (const k of ['tasks', 'locations', 'schedule', 'events', 'endings']) S[k] = S[k] || [];
   dirty = false; status('已打开' + (handle ? '：' + handle.name : '（保存时会下载新文件）')); go('overview');
 }
@@ -72,20 +72,99 @@ $('save').onclick = async () => {
   if (!S) return;
   const errors = validate();
   if (errors.length && !confirm('有 ' + errors.length + ' 个问题，游戏会启动失败：\n\n' + errors.slice(0, 8).join('\n') + '\n\n仍然保存吗？')) return;
-  const text = JSON.stringify(S, null, 2) + '\n';
+  const text = toTxt(S);
   if (handle && handle.createWritable) {
     const w = await handle.createWritable(); await w.write(text); await w.close();
     status('已保存到 ' + handle.name);
   } else {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'story.json'; a.click();
-    status('已下载 story.json，请用它替换 resources/story.json');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = 'story.txt'; a.click();
+    status('已下载 story.txt，请用它替换 resources/story.txt');
   }
   dirty = false;
 };
 $('check').onclick = () => { if (!S) return; const e = validate(); alert(e.length ? e.join('\n') : '没有发现问题。'); };
 window.onbeforeunload = () => dirty ? '还没保存' : undefined;
 function status(t) { $('status').textContent = t; }
+
+// ---------- story.txt 和 S 之间的转换（格式和游戏里 Story.java 读的一样） ----------
+function parseTxt(text) {
+  const S = { tasks: [], locations: [], schedule: [], endings: [], events: [] };
+  let e = null, o = null, n = 0;
+  const num = v => { const x = parseInt(v, 10); if (isNaN(x)) throw new Error('第 ' + n + ' 行应该是整数：' + v); return x; };
+  for (const raw of text.split(/\r?\n/)) {
+    n++;
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const f = line.split('|').map(x => x.trim());
+    const dash = v => (v === undefined || v === '-') ? undefined : v;
+    switch (f[0]) {
+      case 'TASK': S.tasks.push({ id: f[1], name: f[2], event: f[3], location: f[4], ability: f[5] }); break;
+      case 'LOCATION': S.locations.push({ id: f[1], name: f[2], x: num(f[3]), y: num(f[4]), w: num(f[5]), h: num(f[6]),
+        actions: dash(f[7]) ? f[7].split(',').map(x => x.trim()).filter(Boolean) : [] }); break;
+      case 'SCHEDULE': S.schedule.push({ day: num(f[1]), time: f[2], name: f[3], event: f[4] }); break;
+      case 'ENDING': S.endings.push({ minScore: num(f[1]), title: f[2], text: f[3] }); break;
+      case 'EVENT': e = { id: f[1], title: f[2], text: f[3], options: [] }; S.events.push(e); o = null; break;
+      case 'RANDOM': {
+        if (!e) throw new Error('第 ' + n + ' 行：RANDOM 前面要先有 EVENT');
+        e.random = { weight: num(f[1]) };
+        if (dash(f[2])) e.random.stat = f[2];
+        if (dash(f[3])) e.random.min = num(f[3]);
+        if (dash(f[4])) e.random.max = num(f[4]);
+        break;
+      }
+      case 'OPTION':
+        if (!e) throw new Error('第 ' + n + ' 行：OPTION 前面要先有 EVENT');
+        o = { text: f[1], outcomes: [] };
+        if (num(f[2] || '0')) o.money = num(f[2]);
+        if (dash(f[3])) o.performance = f[3];
+        e.options.push(o); break;
+      case 'OUTCOME': {
+        if (!o) throw new Error('第 ' + n + ' 行：OUTCOME 前面要先有 OPTION');
+        const r = { chance: num(f[1]), text: f[3], minutes: num(f[2]) };
+        if (dash(f[4])) { r.stats = {}; for (const kv of f[4].split(/\s+/)) { const [k, v] = kv.split('='); r.stats[k] = num(v); } }
+        if (dash(f[5])) { const t = f[5].split(/\s+/); r.task = { id: t[0], progress: num(t[1]), quality: num(t[2]) }; }
+        if (dash(f[6])) r.submit = f[6];
+        o.outcomes.push(r); break;
+      }
+      default: throw new Error('第 ' + n + ' 行：不认识的类型 ' + f[0]);
+    }
+  }
+  return S;
+}
+function toTxt(S) {
+  const clean = v => String(v ?? '').replace(/[|\r\n]+/g, ' ').trim() || '-'; // 文字里不能有 | 和换行
+  const row = (...f) => f.map(clean).join(' | ');
+  const L = ['# Week 7 Survival 剧情文件。每行一条记录，字段用 | 分隔，空的字段写 -。以 # 开头的是注释。',
+    '# 可以直接用文本编辑器改，也可以用 editor/story-editor.html 改。', '',
+    '# TASK | ID | 名称 | 做任务时打开的事件 | 地点 | 用哪项能力(stem/humanities)'];
+  S.tasks.forEach(t => L.push(row('TASK', t.id, t.name, t.event, t.location, t.ability)));
+  L.push('', '# LOCATION | ID | 名称 | x | y | 宽 | 高 | 能做的事(事件ID，用逗号分隔)');
+  S.locations.forEach(l => L.push(row('LOCATION', l.id, l.name, l.x, l.y, l.w, l.h, l.actions.join(', '))));
+  L.push('', '# SCHEDULE | 第几天(1=12/04周五 ... 7=12/10周四) | 时间 | 显示名称 | 事件');
+  sortedSchedule().forEach(({ s }) => L.push(row('SCHEDULE', s.day, s.time, s.name, s.event)));
+  L.push('', '# ENDING | 最低分 | 标题 | 文字   （从上往下找第一个满足的，所以分数从高写到低）');
+  [...S.endings].sort((a, b) => b.minScore - a.minScore).forEach(x => L.push(row('ENDING', x.minScore, x.title, x.text)));
+  L.push('', '# EVENT   | ID | 标题 | 开场文字',
+    '# RANDOM  | 权重 | 条件数值(没有写-) | 最小值 | 最大值        （只有随机事件才写这一行）',
+    '# OPTION  | 按钮文字 | 需要的钱 | 表现类任务(没有写-)',
+    '# OUTCOME | 概率权重 | 分钟 | 结果文字 | 数值变化(如 energy=-10 stress=5) | 推进任务(任务ID 进度 质量) | 提交任务',
+    '# 数值名：academic 学业, stress 压力, energy 精力, life 生活, health 健康, money 金钱',
+    '# 表现类选项正好写 3 个 OUTCOME：好、一般、差，概率按任务完成度算。');
+  for (const e of S.events) {
+    L.push('', row('EVENT', e.id, e.title, e.text));
+    if (e.random) L.push(row('RANDOM', e.random.weight || 0, e.random.stat, e.random.min, e.random.max));
+    for (const o of e.options) {
+      L.push(row('OPTION', o.text, o.money || 0, o.performance));
+      for (const r of o.outcomes) {
+        const st = Object.entries(r.stats || {}).map(([k, v]) => k + '=' + v).join(' ');
+        const tk = r.task ? r.task.id + ' ' + (r.task.progress || 0) + ' ' + (r.task.quality || 0) : '';
+        L.push(row('OUTCOME', r.chance || 0, r.minutes || 0, r.text, st, tk, r.submit));
+      }
+    }
+  }
+  return L.join('\n') + '\n';
+}
 
 // ---------- 小工具 ----------
 const ev = id => S.events.find(e => e.id === id);
@@ -254,7 +333,7 @@ document.addEventListener('change', e => {
   } else return;
   dirty = true; renderNav(); render();
 });
-// 空的可选项删掉，保持 story.json 干净
+// 空的可选项删掉，保持 story.txt 干净
 function tidy(path) {
   const m = path.match(/^(.*\.outcomes\.\d+)\.(stats|task)\./);
   if (m) {

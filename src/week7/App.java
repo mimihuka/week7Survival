@@ -10,7 +10,7 @@ public class App {
         try {
             story = Story.load();
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, "剧情文件 story.json 有问题：\n" + e.getMessage(),
+            JOptionPane.showMessageDialog(null, "剧情文件 story.txt 读取失败：\n" + e.getMessage(),
                     "无法启动", JOptionPane.ERROR_MESSAGE);
             return;
         }
