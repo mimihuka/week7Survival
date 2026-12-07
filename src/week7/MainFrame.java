@@ -121,8 +121,10 @@ public class MainFrame extends JFrame {
                 panel.add(new JLabel(names[i] + " (1-5)"));
                 panel.add(spinners[i]);
             }
+            // 对话框左边的图标用游戏里的学生头像（不传图标的话，Mac 上会显示 Java 自带的图标）
             int answer = JOptionPane.showConfirmDialog(null, panel,
-                    "New game: enter your name and assign points (total at most " + Game.BUDGET + ")", JOptionPane.OK_CANCEL_OPTION);
+                    "New Game (total at most " + Game.BUDGET + " points)", JOptionPane.OK_CANCEL_OPTION,
+                    JOptionPane.PLAIN_MESSAGE, icon("characters/student_portrait", 64, 64));
             if (answer != JOptionPane.OK_OPTION) {
                 System.exit(0); // 点了取消或关掉对话框，就退出游戏
             }
@@ -143,7 +145,8 @@ public class MainFrame extends JFrame {
                 game.newGame(a[0], a[1], a[2], a[3]);
                 break;
             }
-            JOptionPane.showMessageDialog(null, "Total " + total + " is more than " + Game.BUDGET + " points.");
+            JOptionPane.showMessageDialog(null, "Total " + total + " is more than " + Game.BUDGET + " points.",
+                    "New Game", JOptionPane.PLAIN_MESSAGE, icon("characters/student_portrait", 64, 64));
         }
         setVisible(true);
         refresh();
