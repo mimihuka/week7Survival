@@ -25,53 +25,67 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 
-/** 唯一的游戏窗口：上面是时间和数值，左边地图，右边图片、事件文字和按钮，下面是日志。 */
+/**
+ * 游戏的主窗口（继承 JFrame）。布局用 BorderLayout：
+ *   上（NORTH）：头像、时间、下一个日程、六项数值
+ *   中（CENTER）：地图 MapPanel
+ *   右（EAST）：图片、事件文字、按钮
+ *   下（SOUTH）：日志
+ * 这个类不管游戏规则：按钮按下时调用 Game 的方法，然后 refresh() 按 Game 的新状态重画。
+ */
 public class MainFrame extends JFrame {
     public Game game;
-    private JLabel status = new JLabel();
-    private MapPanel map;
-    private JLabel picture = new JLabel();
-    private JTextArea eventText = textArea();
-    private JPanel buttons = new JPanel();
-    private JTextArea log = textArea();
+    private JLabel status = new JLabel();       // 顶部状态栏
+    private MapPanel map;                       // 地图
+    private JLabel picture = new JLabel();      // 右上角的图片
+    private JTextArea eventText = textArea();   // 事件文字
+    private JPanel buttons = new JPanel();      // 放按钮的面板
+    private JTextArea log = textArea();         // 底部日志
 
     public MainFrame(Game game) {
-        super("Week 7 Survival Trial");
+        super("Week 7 Survival Trial"); // 窗口标题
         this.game = game;
         map = new MapPanel(this);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setDefaultCloseOperation(EXIT_ON_CLOSE); // 关窗口就退出程序
+
+        // ---- 顶部状态栏 ----
         status.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        status.setText("<html>时间<br>数值</html>"); // 先放两行字，让 pack() 留出足够的高度
-        status.setIcon(icon("characters/student_portrait", 44, 44));
+        status.setText("<html>时间<br>数值</html>"); // 先放两行字，让 pack() 留出两行的高度
+        status.setIcon(icon("characters/student_portrait", 44, 44)); // 左边的学生头像
         BufferedImage seal = image("ui/campus_seal");
         if (seal != null) {
-            setIconImage(seal);
+            setIconImage(seal); // 窗口图标用校徽
         }
-        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS));
 
+        // ---- 右边：图片在上，文字在中间，按钮在下 ----
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS)); // 按钮竖着排
         JPanel right = new JPanel(new BorderLayout(0, 6));
         right.setPreferredSize(new Dimension(340, 476));
         picture.setPreferredSize(new Dimension(340, 190));
         picture.setHorizontalAlignment(JLabel.CENTER);
         right.add(picture, BorderLayout.NORTH);
-        right.add(new JScrollPane(eventText), BorderLayout.CENTER);
+        right.add(new JScrollPane(eventText), BorderLayout.CENTER); // 文字太长时可以滚动
         right.add(buttons, BorderLayout.SOUTH);
 
+        // ---- 底部日志 ----
         JScrollPane logPane = new JScrollPane(log);
         logPane.setPreferredSize(new Dimension(1040, 130));
 
+        // 把四块放进窗口
         add(status, BorderLayout.NORTH);
         add(map, BorderLayout.CENTER);
         add(right, BorderLayout.EAST);
         add(logPane, BorderLayout.SOUTH);
-        pack();
-        setLocationRelativeTo(null);
+        pack();                       // 按各部分的大小算出窗口大小
+        setLocationRelativeTo(null);  // 窗口放在屏幕中间
     }
 
-    /** 弹出属性分配窗口，然后开始新的一局。 */
+    /** 弹出属性分配窗口，分配好后开始新的一局。 */
     public void start() {
         String[] names = {"理科能力", "文科能力", "心理韧性", "家庭经济"};
+        // 一直问，直到玩家分配的点数合法，或者点了取消
         while (true) {
+            // 做一个两列的面板：左边是名字，右边是 1~5 的数字选择框（默认 3）
             JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
             JSpinner[] spinners = new JSpinner[4];
             for (int i = 0; i < 4; i++) {
@@ -82,8 +96,9 @@ public class MainFrame extends JFrame {
             int answer = JOptionPane.showConfirmDialog(null, panel,
                     "分配属性：总计不超过 " + Game.BUDGET + " 点", JOptionPane.OK_CANCEL_OPTION);
             if (answer != JOptionPane.OK_OPTION) {
-                System.exit(0);
+                System.exit(0); // 点了取消或关掉对话框，就退出游戏
             }
+            // 读出四个数字，加起来看有没有超过上限
             int[] a = new int[4];
             int total = 0;
             for (int i = 0; i < 4; i++) {
@@ -100,21 +115,25 @@ public class MainFrame extends JFrame {
         refresh();
     }
 
+    /** 地图被点击时，MapPanel 会调用这里。 */
     public void moveTo(String locationId) {
         game.moveTo(locationId);
         refresh();
     }
 
-    /** 按游戏当前的状态重画整个界面。 */
+    /** 按 Game 现在的状态，把整个界面重新画一遍。每按一次按钮都会调用。 */
     public void refresh() {
+        // ---- 顶部：时间、下一个日程、六项数值（用 HTML 的 <br> 换行） ----
         String top = "<html><b>" + game.clock() + "</b>　下一项：" + game.nextScheduleText() + "<br>";
         for (int i = 0; i < Game.STAT_KEYS.length; i++) {
             top += Game.STAT_NAMES[i] + " " + game.stat(Game.STAT_KEYS[i]) + "　";
         }
         status.setText(top + "</html>");
+
+        // ---- 右边文字 ----
         eventText.setText("【" + game.title + "】\n\n" + game.text);
 
-        // 自由时间显示地点照片；事件中优先显示这个地点的事件插图
+        // ---- 右上图片：事件中优先用这个地点的事件图，没有的话（或者自由时间）用地点照片 ----
         ImageIcon pic = null;
         if (game.phase != Game.FREE) {
             pic = icon("events/" + game.location, 330, 185);
@@ -124,18 +143,21 @@ public class MainFrame extends JFrame {
         }
         picture.setIcon(pic);
 
+        // ---- 按钮：先全部删掉，再按当前状态重新加 ----
         buttons.removeAll();
         if (game.phase == Game.FREE) {
+            // 自由时间：每个还能做的任务一个按钮，再加上当前地点能做的事
             for (Task t : game.tasks) {
                 if (t.canWork()) {
-                    addButton(t.name + "（" + game.story.location(t.locationId).name + "，进度 "
-                            + t.progress + " / 质量 " + t.quality + "）", "task", t.id);
+                    String where = game.story.location(t.locationId).name;
+                    addButton(t.name + "（" + where + "，进度 " + t.progress + " / 质量 " + t.quality + "）", "task", t.id);
                 }
             }
             for (String id : game.story.location(game.location).actions) {
                 addButton(game.story.events.get(id).title, "action", id);
             }
         } else if (game.phase == Game.OPTION) {
+            // 事件中：每个选项一个按钮，value 记住它是第几个
             ArrayList<Option> options = game.availableOptions();
             for (int i = 0; i < options.size(); i++) {
                 addButton(options.get(i).text, "choose", "" + i);
@@ -146,21 +168,27 @@ public class MainFrame extends JFrame {
             addButton("再来一局", "again", "");
         }
 
+        // ---- 底部日志：ArrayDeque 从栈顶开始遍历，所以最新的一条在最上面 ----
         String lines = "";
         for (String line : game.log) {
             lines += line + "\n";
         }
         log.setText(lines);
-        log.setCaretPosition(0);
-        validate();
-        repaint();
+        log.setCaretPosition(0); // 滚动到最上面
+
+        validate(); // 按钮变了，让 Swing 重新排版
+        repaint();  // 重画（包括地图）
     }
 
-    /** 加一个按钮。kind 说明按下去做什么，value 是对应的任务 ID / 事件 ID / 选项序号。 */
+    /**
+     * 加一个按钮。kind 说明按下去要做什么，value 是对应的任务 ID / 事件 ID / 选项序号。
+     * 这样所有按钮共用同一段处理代码，不用为每种按钮写一个类。
+     */
     private void addButton(String label, final String kind, final String value) {
         JButton b = new JButton(label);
         b.setAlignmentX(LEFT_ALIGNMENT);
-        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32)); // 按钮横向占满
+        // 匿名内部类：按钮被点击时 Swing 会调用 actionPerformed
         b.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 if (kind.equals("task")) {
@@ -172,6 +200,7 @@ public class MainFrame extends JFrame {
                 } else if (kind.equals("continue")) {
                     game.continueGame();
                 } else {
+                    // 再来一局：先藏起窗口，重新分配属性
                     setVisible(false);
                     start();
                     return;
@@ -182,6 +211,7 @@ public class MainFrame extends JFrame {
         buttons.add(b);
     }
 
+    /** 创建一个只读、自动换行的文字框。 */
     private static JTextArea textArea() {
         JTextArea a = new JTextArea();
         a.setEditable(false);
@@ -190,14 +220,18 @@ public class MainFrame extends JFrame {
         return a;
     }
 
-    // ---------------- 图片 ----------------
+    // ================= 图片 =================
 
+    // 读过的图片存起来，下次直接用，不用每次都从硬盘读（key 是图片名字）
     private static HashMap<String, BufferedImage> images = new HashMap<String, BufferedImage>();
 
-    /** 读 resources/images 里的图片（name 不带扩展名，例如 "locations/dorm"），读过的存在 HashMap 里。找不到返回 null。 */
+    /**
+     * 读 resources/images 里的一张图片，name 不带扩展名，例如 "locations/dorm"。
+     * 依次试 .jpg .jpeg .png；先在 JAR 里找，找不到再到项目文件夹里找。找不到返回 null。
+     */
     public static BufferedImage image(String name) {
         if (images.containsKey(name)) {
-            return images.get(name);
+            return images.get(name); // 读过了，直接返回
         }
         BufferedImage result = null;
         String[] extensions = {".jpg", ".jpeg", ".png"};
@@ -205,29 +239,32 @@ public class MainFrame extends JFrame {
             try {
                 InputStream in = MainFrame.class.getResourceAsStream("/images/" + name + extensions[i]);
                 if (in != null) {
-                    result = ImageIO.read(in);
+                    result = ImageIO.read(in);   // 在 JAR 里找到了
                     in.close();
                 } else {
                     File file = new File("resources/images/" + name + extensions[i]);
                     if (file.isFile()) {
-                        result = ImageIO.read(file);
+                        result = ImageIO.read(file); // 在项目文件夹里找到了
                     }
                 }
             } catch (Exception e) {
-                result = null; // 图片坏了就当没有
+                result = null; // 图片坏了就当没有，界面那里会留空
             }
         }
-        images.put(name, result);
+        images.put(name, result); // 找不到也记下来（存 null），下次就不用再找
         return result;
     }
 
-    /** 把图片按比例缩小到不超过 w x h；没有图片返回 null。 */
+    /** 把图片按原来的比例缩小，放进 w x h 的框里；没有图片返回 null。 */
     public static ImageIcon icon(String name, int w, int h) {
         BufferedImage img = image(name);
         if (img == null) {
             return null;
         }
+        // 宽和高各自的缩放比例，取小的那个，保证整张图都放得下
         double k = Math.min((double) w / img.getWidth(), (double) h / img.getHeight());
-        return new ImageIcon(img.getScaledInstance((int) (img.getWidth() * k), (int) (img.getHeight() * k), Image.SCALE_SMOOTH));
+        int newW = (int) (img.getWidth() * k);
+        int newH = (int) (img.getHeight() * k);
+        return new ImageIcon(img.getScaledInstance(newW, newH, Image.SCALE_SMOOTH));
     }
 }
