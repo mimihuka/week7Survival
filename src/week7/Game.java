@@ -25,6 +25,7 @@ public class Game {
     public static final int TRAVEL_MINUTES = 10;     // 走到另一个地点要 10 分钟
     public static final int RANDOM_RATE = 20;        // 每做完一件事，有 20% 的概率出随机事件
     public static final int BUDGET = 14;             // 开局四项属性加起来不能超过 14 点
+    public static final int ACTIONS_PER_DAY = 3;     // 每天最多自己做 3 件事（任务或地点里的活动）
     public static final String[] STAT_KEYS = {"academic", "stress", "energy", "life", "health", "money"};
     public static final String[] STAT_NAMES = {"Academic", "Stress", "Energy", "Life", "Health", "Money"};
     public static final String[] DAY_NAMES = {"Fri 12/04", "Sat 12/05", "Sun 12/06",
@@ -48,6 +49,7 @@ public class Game {
     public Event current;      // 正在进行的事件（自由时间时是 null）
     public String title = "";  // 右边文字框的标题
     public String text = "";   // 右边文字框的内容
+    public int actionsToday;   // 今天已经做了几件事；走路、日程、随机事件都不算
 
     public Game(Story story) {
         this.story = story;
@@ -70,6 +72,7 @@ public class Game {
         stats.put("money", 50 + 50 * wealth);
 
         // 任务要复制新的对象，不能直接用 story 里的，否则上一局的进度会留下来
+        actionsToday = 0;
         tasks.clear();
         for (Task t : story.tasks) {
             tasks.add(new Task(t.id, t.name, t.eventId, t.locationId, t.ability));
@@ -107,6 +110,7 @@ public class Game {
         moveTo(task.locationId);
         // 走路途中可能被日程打断，只有还在自由时间才开始做
         if (phase == FREE) {
+            actionsToday++; // 算今天的一件事
             open(story.events.get(task.eventId), task.name);
         }
     }
@@ -114,6 +118,7 @@ public class Game {
     /** 做当前地点的一件事（睡觉、吃饭……）。 */
     public void startAction(String eventId) {
         if (phase == FREE) {
+            actionsToday++; // 算今天的一件事
             open(story.events.get(eventId), null);
         }
     }
@@ -147,9 +152,10 @@ public class Game {
     /**
      * 决定接下来发生什么，按顺序检查：
      *   1. 时间到了周四 24:00 → 结束
-     *   2. 有日程到点了 → 打开日程事件
+     *   2. 有日程到点了 → 自动去上（attend），不用玩家选
      *   3. 20% 概率 → 抽一个随机事件
-     *   4. 都没有 → 自由时间
+     *   4. 今天的 3 件事已经做完 → 直接睡到第二天（endDay）
+     *   5. 都没有 → 自由时间
      */
     private void next(boolean allowRandom) {
         if (time >= END) {
@@ -159,7 +165,7 @@ public class Game {
         ScheduleEntry due = schedule.peek(); // 看一眼最早的日程（不取出来）
         if (due != null && due.time <= time) {
             schedule.poll();                 // 到点了，把它从队列里取出来
-            open(story.events.get(due.eventId), due.name);
+            attend(due);
             return;
         }
         if (allowRandom && dice(100) < RANDOM_RATE) {
@@ -169,10 +175,56 @@ public class Game {
                 return;
             }
         }
+        if (actionsToday >= ACTIONS_PER_DAY) {
+            endDay();
+            return;
+        }
         phase = FREE;
         current = null;
         title = "Free Time";
-        text = "Click the map to move, or choose what to do on the right.";
+        text = "Click the map to move, or choose what to do on the right.\n\n"
+                + "Things left today: " + (ACTIONS_PER_DAY - actionsToday) + " / " + ACTIONS_PER_DAY;
+    }
+
+    /**
+     * 今天的事做完了：直接跳到第二天 08:00。
+     * 中间如果有日程（例如晚上的游泳课、23:50 的截止），就先停在日程的时间，让日程照常发生，
+     * 日程结束后 next() 会再调用这里，继续往第二天跳。
+     */
+    private void endDay() {
+        int tomorrow = (time / DAY + 1) * DAY + START; // 第二天 08:00：今天是第几天 +1，再加 8 小时
+        int stop = Math.min(tomorrow, nextBoundary());  // 不能越过下一个日程
+        time = stop;
+        if (stop == tomorrow) {
+            // 真的到了第二天：自动回宿舍睡了一觉，效果用 story.txt 里“睡觉”事件的结果
+            Outcome sleep = story.events.get("E_SLEEP").options.get(0).outcomes.get(0);
+            for (String key : sleep.stats.keySet()) {
+                addStat(key, sleep.stats.get(key));
+            }
+            location = "dorm";
+            actionsToday = 0; // 新的一天，重新计数
+            addLog(clock() + " Day over. You went back to the dorm and slept.");
+        }
+        next(false); // 看看现在是日程、游戏结束，还是新一天的自由时间
+    }
+
+    /**
+     * 自动参加一个日程（上课、展示、截止）：不弹出选项，直接选第一个选项，
+     * 在日志里写一行“去上了”，结果也写进日志，然后跳过这段时间继续。
+     */
+    private void attend(ScheduleEntry due) {
+        Event event = story.events.get(due.eventId);
+        current = event;
+        title = due.name;
+        addLog(clock() + " Attended " + due.name + ".");
+        Option option = event.options.get(0); // 日程事件的第一个选项就是“正常参加”
+        // 展示类日程按任务完成度抽结果，其他按概率抽（和 choose() 一样）
+        if (option.performanceTask != null) {
+            settle(pickByPerformance(option));
+        } else {
+            settle(pickByChance(option));
+        }
+        next(false); // settle 会停在“看结果”，这里直接跳过，接着往下走
     }
 
     /** 打开一个事件，等玩家选择。name 不为 null 时用它当标题（例如日程名 "Simulation Day 1"）。 */

@@ -7,7 +7,7 @@ TASK | T_PRESENTATION | Final Presentation Prep | E_PRESENTATION_WORK | library 
 TASK | T_SIMULATION | Simulation Prep | E_SIMULATION_WORK | academic | humanities
 
 # LOCATION | ID | 名称 | x | y | 宽 | 高 | 能做的事(事件ID，用逗号分隔)
-LOCATION | dorm | Dorm | 55 | 65 | 225 | 160 | E_SLEEP, E_REST
+LOCATION | dorm | Dorm | 55 | 65 | 225 | 160 | E_REST
 LOCATION | library | Library | 55 | 295 | 270 | 140 | -
 LOCATION | academic | Academic Building | 650 | 60 | 295 | 165 | -
 LOCATION | dining | Dining Hall | 690 | 300 | 245 | 135 | E_EAT
@@ -29,9 +29,9 @@ SCHEDULE | 7 | 13:15 | CS201 Lecture | E_LECTURE
 SCHEDULE | 7 | 16:15 | CS201 Final Presentation | E_FINAL_PRESENTATION
 
 # ENDING | 最低分 | 标题 | 文字   （从上往下找第一个满足的，所以分数从高写到低）
-ENDING | 82 | I. Legendary Week 7 Survivor | You didn't just survive. You actually did well.
-ENDING | 65 | II. Close Call | Everything got turned in. A few nights of sleep did not.
-ENDING | 48 | III. Barely Alive | Week 7 is over, and all you want is to lie in bed for a whole day.
+ENDING | 76 | I. Legendary Week 7 Survivor | You didn't just survive. You actually did well.
+ENDING | 59 | II. Close Call | Everything got turned in. A few nights of sleep did not.
+ENDING | 42 | III. Barely Alive | Week 7 is over, and all you want is to lie in bed for a whole day.
 ENDING | 0 | IV. This Week Won | Too much at once. You finally learned that some weeks you just have to get through.
 
 # EVENT   | ID | 标题 | 开场文字
@@ -65,6 +65,7 @@ OPTION | Polish quality | 0 | -
 OUTCOME | 85 | 60 | You went over everything and fixed quite a few holes. | stress=4 energy=-8 | T_SIMULATION 8 20 | -
 OUTCOME | 15 | 60 | You found a deeply hidden problem, and fixing it was painful. | stress=8 energy=-12 | T_SIMULATION 4 10 | -
 
+# E_SLEEP 不放在任何地点的按钮里：每天做完 3 件事会自动睡觉，用的是它第一个选项的第一个结果
 EVENT | E_SLEEP | Sleep | You decide to get some real sleep. If you have class, the alarm will wake you.
 OPTION | Sleep 8 hours | 0 | -
 OUTCOME | 100 | 480 | You got a full night's sleep. | energy=80 stress=-10 health=5 | - | -
