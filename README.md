@@ -7,7 +7,7 @@ A small Java Swing life-sim. You play a DKU student trying to survive "Week 7",
 from **Friday 12/04 08:00 to Thursday 12/10 24:00**. Move around a simple
 campus map, work on three assignments, attend fixed classes and presentations,
 and deal with random events while keeping six stats in balance. The game ends
-on its own and gives one of four endings. (In-game text is in Chinese.)
+on its own and gives one of four endings. (In-game text is in English.)
 
 This is the slimmed-down version: about 920 lines of Java (not counting
 comments or blank lines). The UI is plain Swing components on a plain gray map;
@@ -28,7 +28,7 @@ java -jar Week7SurvivalTrial.jar
 
 ## 2. Build from source
 
-`-encoding UTF-8` is required because the source contains Chinese text.
+`-encoding UTF-8` is required because the code comments are in Chinese.
 
 **Windows (PowerShell)**
 

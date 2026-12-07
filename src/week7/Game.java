@@ -26,13 +26,14 @@ public class Game {
     public static final int RANDOM_RATE = 20;        // 每做完一件事，有 20% 的概率出随机事件
     public static final int BUDGET = 14;             // 开局四项属性加起来不能超过 14 点
     public static final String[] STAT_KEYS = {"academic", "stress", "energy", "life", "health", "money"};
-    public static final String[] STAT_NAMES = {"学业", "压力", "精力", "生活", "健康", "金钱"};
-    public static final String[] DAY_NAMES = {"周五 12/04", "周六 12/05", "周日 12/06",
-            "周一 12/07", "周二 12/08", "周三 12/09", "周四 12/10"};
+    public static final String[] STAT_NAMES = {"Academic", "Stress", "Energy", "Life", "Health", "Money"};
+    public static final String[] DAY_NAMES = {"Fri 12/04", "Sat 12/05", "Sun 12/06",
+            "Mon 12/07", "Tue 12/08", "Wed 12/09", "Thu 12/10"};
 
     public Story story; // 剧情内容（只读）
 
     // ---- 玩家 ----
+    public String playerName = "Student"; // 玩家的名字，开局时在对话框里输入
     public int stem, humanities, resilience, wealth;  // 开局分配的属性：理科、文科、心理韧性、家庭经济，每项 1~5
     public HashMap<String, Integer> stats = new HashMap<String, Integer>(); // 六项数值，例如 "energy" -> 80
     public ArrayList<Task> tasks = new ArrayList<Task>();      // 这一局的三个任务
@@ -79,7 +80,7 @@ public class Game {
         schedule.addAll(story.schedule); // 把所有固定日程放进优先队列
         time = START;
         location = "dorm";
-        addLog("第七周开始了。");
+        addLog("Week 7 begins for " + playerName + ".");
         next(false); // 决定第一步是什么（一般是自由时间）
     }
 
@@ -94,7 +95,7 @@ public class Game {
         location = locationId;
         // 加 10 分钟，但不能越过下一个日程的时间（到点了就停下）
         time = Math.min(time + TRAVEL_MINUTES, nextBoundary());
-        addLog(clock() + " 走到" + story.location(locationId).name);
+        addLog(clock() + " Walked to " + story.location(locationId).name);
         next(false); // 走路时可能刚好到了日程时间
     }
 
@@ -170,8 +171,8 @@ public class Game {
         }
         phase = FREE;
         current = null;
-        title = "自由时间";
-        text = "点击地图移动，或者在右边选择要做的事。";
+        title = "Free Time";
+        text = "Click the map to move, or choose what to do on the right.";
     }
 
     /** 打开一个事件，等玩家选择。name 不为 null 时用它当标题（例如日程名 "Simulation Day 1"）。 */
@@ -302,9 +303,9 @@ public class Game {
         time = end;
         text = o.text;
         if (used < o.minutes) {
-            text += "\n\n（时间到了，你只做了 " + used + " 分钟就得去做别的事。）";
+            text += "\n\n(Time's up: you only got " + used + " minutes in before you had to go.)";
         }
-        addLog(clock() + " " + title + "：" + o.text);
+        addLog(clock() + " " + title + ": " + o.text);
         phase = RESULT;
     }
 
@@ -344,11 +345,11 @@ public class Game {
             }
         }
         title = story.endingTitles.get(chosen);
-        text = "Week 7 结束了。综合分 " + score + " / 100。\n" + story.endingTexts.get(chosen) + "\n\n";
+        text = "Week 7 is over for " + playerName + ". Final score: " + score + " / 100.\n" + story.endingTexts.get(chosen) + "\n\n";
         for (Task t : tasks) {
-            text += t.name + "：进度 " + t.progress + "，质量 " + t.quality + "\n";
+            text += t.name + ": progress " + t.progress + ", quality " + t.quality + "\n";
         }
-        addLog("游戏结束：" + title);
+        addLog("Game over: " + title);
     }
 
     /**
@@ -416,15 +417,15 @@ public class Game {
         }
     }
 
-    /** 现在的时间，例如 "周一 12/07 13:15"。 */
+    /** 现在的时间，例如 "Mon 12/07 13:15"。 */
     public String clock() {
         if (time >= END) {
-            return "周四 12/10 24:00";
+            return "Thu 12/10 24:00";
         }
         return timeText(time);
     }
 
-    /** 把分钟数变成 "周一 12/07 13:15"：除以 1440 得到第几天，余数是当天的分钟。 */
+    /** 把分钟数变成 "Mon 12/07 13:15"：除以 1440 得到第几天，余数是当天的分钟。 */
     private static String timeText(int minutes) {
         int m = minutes % DAY;
         return DAY_NAMES[minutes / DAY] + " " + twoDigits(m / 60) + ":" + twoDigits(m % 60);

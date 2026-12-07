@@ -3,36 +3,36 @@
 
 # TASK | ID | 名称 | 做任务时打开的事件 | 地点 | 用哪项能力(stem/humanities)
 TASK | T_PROJECT | CS201 Final Project | E_PROJECT_WORK | library | stem
-TASK | T_PRESENTATION | Final Presentation 准备 | E_PRESENTATION_WORK | library | stem
-TASK | T_SIMULATION | Simulation 展示准备 | E_SIMULATION_WORK | academic | humanities
+TASK | T_PRESENTATION | Final Presentation Prep | E_PRESENTATION_WORK | library | stem
+TASK | T_SIMULATION | Simulation Prep | E_SIMULATION_WORK | academic | humanities
 
 # LOCATION | ID | 名称 | x | y | 宽 | 高 | 能做的事(事件ID，用逗号分隔)
-LOCATION | dorm | 宿舍 | 55 | 65 | 225 | 160 | E_SLEEP, E_REST
-LOCATION | library | 图书馆 | 55 | 295 | 270 | 140 | -
-LOCATION | academic | 教学楼 | 650 | 60 | 295 | 165 | -
-LOCATION | dining | 食堂 | 690 | 300 | 245 | 135 | E_EAT
-LOCATION | gym | 健身房 | 70 | 500 | 280 | 120 | E_GYM
-LOCATION | student | 学生中心 | 610 | 500 | 310 | 125 | E_FUN, E_SOCIAL
-LOCATION | outdoor | 草坪 | 405 | 410 | 185 | 125 | E_WALK
+LOCATION | dorm | Dorm | 55 | 65 | 225 | 160 | E_SLEEP, E_REST
+LOCATION | library | Library | 55 | 295 | 270 | 140 | -
+LOCATION | academic | Academic Building | 650 | 60 | 295 | 165 | -
+LOCATION | dining | Dining Hall | 690 | 300 | 245 | 135 | E_EAT
+LOCATION | gym | Gym | 70 | 500 | 280 | 120 | E_GYM
+LOCATION | student | Student Center | 610 | 500 | 310 | 125 | E_FUN, E_SOCIAL
+LOCATION | outdoor | Lawn | 405 | 410 | 185 | 125 | E_WALK
 
 # SCHEDULE | 第几天(1=12/04周五 ... 7=12/10周四) | 时间 | 显示名称 | 事件
 SCHEDULE | 4 | 10:00 | Simulation Day 1 | E_SIMULATION
 SCHEDULE | 4 | 13:15 | CS201 Lecture | E_LECTURE
-SCHEDULE | 4 | 18:00 | 游泳课 | E_SWIM
+SCHEDULE | 4 | 18:00 | Swimming Class | E_SWIM
 SCHEDULE | 5 | 13:15 | CS201 Lecture | E_LECTURE
 SCHEDULE | 6 | 10:00 | Simulation Day 2 | E_SIMULATION
 SCHEDULE | 6 | 13:15 | CS201 Lecture | E_LECTURE
-SCHEDULE | 6 | 18:00 | 游泳课 | E_SWIM
-SCHEDULE | 6 | 23:50 | Final Project 提交截止 | E_PROJECT_DUE
+SCHEDULE | 6 | 18:00 | Swimming Class | E_SWIM
+SCHEDULE | 6 | 23:50 | Final Project Deadline | E_PROJECT_DUE
 SCHEDULE | 7 | 10:00 | Simulation Day 3 | E_SIMULATION
 SCHEDULE | 7 | 13:15 | CS201 Lecture | E_LECTURE
 SCHEDULE | 7 | 16:15 | CS201 Final Presentation | E_FINAL_PRESENTATION
 
 # ENDING | 最低分 | 标题 | 文字   （从上往下找第一个满足的，所以分数从高写到低）
-ENDING | 82 | 一、传说中的第七周幸存者 | 你不仅活下来了，还活得不错。
-ENDING | 65 | 二、有惊无险 | 该交的都交了，该睡的觉少睡了几个晚上。
-ENDING | 48 | 三、勉强活着 | 第七周结束了，你只想躺一整天。
-ENDING | 0 | 四、这一周把你打败了 | 事情太多，你终于明白有些周只能熬过去。
+ENDING | 82 | I. Legendary Week 7 Survivor | You didn't just survive. You actually did well.
+ENDING | 65 | II. Close Call | Everything got turned in. A few nights of sleep did not.
+ENDING | 48 | III. Barely Alive | Week 7 is over, and all you want is to lie in bed for a whole day.
+ENDING | 0 | IV. This Week Won | Too much at once. You finally learned that some weeks you just have to get through.
 
 # EVENT   | ID | 标题 | 开场文字
 # RANDOM  | 权重 | 条件数值(没有写-) | 最小值 | 最大值        （只有随机事件才写这一行）
@@ -41,122 +41,122 @@ ENDING | 0 | 四、这一周把你打败了 | 事情太多，你终于明白有�
 # 数值名：academic 学业, stress 压力, energy 精力, life 生活, health 健康, money 金钱
 # 表现类选项正好写 3 个 OUTCOME：好、一般、差，概率按任务完成度算。
 
-EVENT | E_PROJECT_WORK | 继续写 Final Project | 你打开 IDE，准备继续开发小组项目。12/9 23:50 就要提交了。
-OPTION | 先推进度 | 0 | -
-OUTCOME | 80 | 60 | 进展顺利，做完了一大块。 | stress=5 energy=-10 | T_PROJECT 20 8 | -
-OUTCOME | 20 | 60 | 卡在一个问题上，做得很慢。 | stress=9 energy=-12 | T_PROJECT 10 4 | -
-OPTION | 先打磨质量 | 0 | -
-OUTCOME | 85 | 60 | 你检查了一遍，补掉不少漏洞。 | stress=4 energy=-8 | T_PROJECT 8 20 | -
-OUTCOME | 15 | 60 | 发现一个藏得很深的问题，改起来很费劲。 | stress=8 energy=-12 | T_PROJECT 4 10 | -
+EVENT | E_PROJECT_WORK | Work on the Final Project | You open your IDE to keep building the group project. It's due 12/9 at 23:50.
+OPTION | Push progress | 0 | -
+OUTCOME | 80 | 60 | It went well. You finished a big chunk. | stress=5 energy=-10 | T_PROJECT 20 8 | -
+OUTCOME | 20 | 60 | You got stuck on one problem and moved slowly. | stress=9 energy=-12 | T_PROJECT 10 4 | -
+OPTION | Polish quality | 0 | -
+OUTCOME | 85 | 60 | You went over everything and fixed quite a few holes. | stress=4 energy=-8 | T_PROJECT 8 20 | -
+OUTCOME | 15 | 60 | You found a deeply hidden problem, and fixing it was painful. | stress=8 energy=-12 | T_PROJECT 4 10 | -
 
-EVENT | E_PRESENTATION_WORK | 准备 Final Presentation | 你打开演示文稿，想想 5 分钟该怎么讲你们的项目。
-OPTION | 先推进度 | 0 | -
-OUTCOME | 80 | 60 | 进展顺利，做完了一大块。 | stress=5 energy=-10 | T_PRESENTATION 20 8 | -
-OUTCOME | 20 | 60 | 卡在一个问题上，做得很慢。 | stress=9 energy=-12 | T_PRESENTATION 10 4 | -
-OPTION | 先打磨质量 | 0 | -
-OUTCOME | 85 | 60 | 你检查了一遍，补掉不少漏洞。 | stress=4 energy=-8 | T_PRESENTATION 8 20 | -
-OUTCOME | 15 | 60 | 发现一个藏得很深的问题，改起来很费劲。 | stress=8 energy=-12 | T_PRESENTATION 4 10 | -
+EVENT | E_PRESENTATION_WORK | Prepare the Final Presentation | You open the slides and think about how to present your project in 5 minutes.
+OPTION | Push progress | 0 | -
+OUTCOME | 80 | 60 | It went well. You finished a big chunk. | stress=5 energy=-10 | T_PRESENTATION 20 8 | -
+OUTCOME | 20 | 60 | You got stuck on one problem and moved slowly. | stress=9 energy=-12 | T_PRESENTATION 10 4 | -
+OPTION | Polish quality | 0 | -
+OUTCOME | 85 | 60 | You went over everything and fixed quite a few holes. | stress=4 energy=-8 | T_PRESENTATION 8 20 | -
+OUTCOME | 15 | 60 | You found a deeply hidden problem, and fixing it was painful. | stress=8 energy=-12 | T_PRESENTATION 4 10 | -
 
-EVENT | E_SIMULATION_WORK | 准备 Simulation | 你翻出情景材料，整理展示要用的幻灯片和论证。
-OPTION | 先推进度 | 0 | -
-OUTCOME | 80 | 60 | 进展顺利，做完了一大块。 | stress=5 energy=-10 | T_SIMULATION 20 8 | -
-OUTCOME | 20 | 60 | 卡在一个问题上，做得很慢。 | stress=9 energy=-12 | T_SIMULATION 10 4 | -
-OPTION | 先打磨质量 | 0 | -
-OUTCOME | 85 | 60 | 你检查了一遍，补掉不少漏洞。 | stress=4 energy=-8 | T_SIMULATION 8 20 | -
-OUTCOME | 15 | 60 | 发现一个藏得很深的问题，改起来很费劲。 | stress=8 energy=-12 | T_SIMULATION 4 10 | -
+EVENT | E_SIMULATION_WORK | Prepare the Simulation | You dig out the scenario materials and organize your slides and arguments.
+OPTION | Push progress | 0 | -
+OUTCOME | 80 | 60 | It went well. You finished a big chunk. | stress=5 energy=-10 | T_SIMULATION 20 8 | -
+OUTCOME | 20 | 60 | You got stuck on one problem and moved slowly. | stress=9 energy=-12 | T_SIMULATION 10 4 | -
+OPTION | Polish quality | 0 | -
+OUTCOME | 85 | 60 | You went over everything and fixed quite a few holes. | stress=4 energy=-8 | T_SIMULATION 8 20 | -
+OUTCOME | 15 | 60 | You found a deeply hidden problem, and fixing it was painful. | stress=8 energy=-12 | T_SIMULATION 4 10 | -
 
-EVENT | E_SLEEP | 睡觉 | 你决定好好睡一觉。有课的话闹钟会把你叫醒。
-OPTION | 睡 8 小时 | 0 | -
-OUTCOME | 100 | 480 | 你睡了一个完整的觉。 | energy=80 stress=-10 health=5 | - | -
+EVENT | E_SLEEP | Sleep | You decide to get some real sleep. If you have class, the alarm will wake you.
+OPTION | Sleep 8 hours | 0 | -
+OUTCOME | 100 | 480 | You got a full night's sleep. | energy=80 stress=-10 health=5 | - | -
 
-EVENT | E_REST | 短休息 | 你靠着椅背闭眼休息一会儿。
-OPTION | 休息一小时 | 0 | -
-OUTCOME | 100 | 60 | 脑子清楚多了。 | energy=10 stress=-2 | - | -
+EVENT | E_REST | Short Rest | You lean back in your chair and close your eyes for a while.
+OPTION | Rest 1 hour | 0 | -
+OUTCOME | 100 | 60 | Your head feels much clearer. | energy=10 stress=-2 | - | -
 
-EVENT | E_EAT | 吃饭 | 你去食堂吃一顿正经的饭。
-OPTION | 吃饭（¥25） | 25 | -
-OUTCOME | 100 | 45 | 吃了一顿热饭，身体舒服多了。 | money=-25 energy=12 health=4 life=4 | - | -
+EVENT | E_EAT | Eat | You go to the dining hall for a proper meal.
+OPTION | Eat (¥25) | 25 | -
+OUTCOME | 100 | 45 | A hot meal. Your body feels much better. | money=-25 energy=12 health=4 life=4 | - | -
 
-EVENT | E_FUN | 娱乐一下 | 你打开游戏和视频，准备放松一会儿。
-OPTION | 放松一个半小时（¥40） | 40 | -
-OUTCOME | 70 | 90 | 玩得挺开心，压力小了一些。 | money=-40 stress=-12 life=10 energy=-5 | - | -
-OUTCOME | 30 | 150 | 不知不觉多玩了一个小时。 | money=-40 stress=-10 life=12 energy=-10 | - | -
+EVENT | E_FUN | Have Some Fun | You open games and videos to relax for a bit.
+OPTION | Relax 1.5 hours (¥40) | 40 | -
+OUTCOME | 70 | 90 | That was fun. You feel a little less stressed. | money=-40 stress=-12 life=10 energy=-5 | - | -
+OUTCOME | 30 | 150 | Somehow you played an extra hour. | money=-40 stress=-10 life=12 energy=-10 | - | -
 
-EVENT | E_SOCIAL | 和朋友出去坐坐 | 朋友说好久没见了，问你要不要出去坐坐。
-OPTION | 出去（¥60） | 60 | -
-OUTCOME | 100 | 120 | 聊了两个小时，心情好多了。 | money=-60 stress=-10 life=15 energy=-8 | - | -
+EVENT | E_SOCIAL | Hang Out with Friends | A friend says it's been ages and asks if you want to hang out.
+OPTION | Go out (¥60) | 60 | -
+OUTCOME | 100 | 120 | You talked for two hours and feel much better. | money=-60 stress=-10 life=15 energy=-8 | - | -
 
-EVENT | E_WALK | 出去走走 | 你在草坪边慢慢走了一圈，风有点凉。
-OPTION | 走半小时 | 0 | -
-OUTCOME | 100 | 30 | 走完回来，脑子清楚了不少。 | energy=3 stress=-4 life=3 | - | -
+EVENT | E_WALK | Take a Walk | You walk slowly around the lawn. The wind is a bit cold.
+OPTION | Walk 30 minutes | 0 | -
+OUTCOME | 100 | 30 | You come back with a much clearer head. | energy=3 stress=-4 life=3 | - | -
 
-EVENT | E_GYM | 健身房训练 | 你走进健身房，暂时把课程压力隔在门外。
-OPTION | 训练 45 分钟 | 0 | -
-OUTCOME | 100 | 45 | 出了一身汗，脑子清楚多了。 | energy=-12 health=4 stress=-4 | - | -
+EVENT | E_GYM | Gym Workout | You walk into the gym and leave the coursework stress at the door for now.
+OPTION | Work out 45 minutes | 0 | -
+OUTCOME | 100 | 45 | You worked up a sweat, and your head feels much clearer. | energy=-12 health=4 stress=-4 | - | -
 
-EVENT | E_LECTURE | CS201 Lecture | 13:15，CS201 开课了。今天讲 Map 和 Hash Table。
-OPTION | 认真听课 | 0 | -
-OUTCOME | 100 | 75 | 你跟上了老师的思路，记下了复习重点。 | academic=3 energy=-12 stress=2 | - | -
-OPTION | 低头刷手机 | 0 | -
-OUTCOME | 100 | 75 | 你几乎没听进去，但轻松了一点。 | academic=-3 energy=-4 life=5 stress=-3 | - | -
+EVENT | E_LECTURE | CS201 Lecture | 13:15. CS201 starts. Today's topic: Map and Hash Table.
+OPTION | Pay attention | 0 | -
+OUTCOME | 100 | 75 | You followed the lecture and noted the key review points. | academic=3 energy=-12 stress=2 | - | -
+OPTION | Scroll your phone | 0 | -
+OUTCOME | 100 | 75 | You barely heard a thing, but you feel a bit more relaxed. | academic=-3 energy=-4 life=5 stress=-3 | - | -
 
-EVENT | E_SWIM | 游泳课 | 18:00，游泳课。水有点凉。
-OPTION | 认真游完 | 0 | -
-OUTCOME | 100 | 75 | 游完之后整个人轻松了不少。 | energy=-15 health=8 stress=-6 | - | -
-OPTION | 在浅水区划水 | 0 | -
-OUTCOME | 100 | 75 | 你在池边泡了大半节课。 | energy=-5 life=3 | - | -
+EVENT | E_SWIM | Swimming Class | 18:00. Swimming class. The water is a bit cold.
+OPTION | Swim properly | 0 | -
+OUTCOME | 100 | 75 | After swimming you feel a lot lighter. | energy=-15 health=8 stress=-6 | - | -
+OPTION | Splash around in the shallow end | 0 | -
+OUTCOME | 100 | 75 | You spent most of the class soaking by the edge of the pool. | energy=-5 life=3 | - | -
 
-EVENT | E_SIMULATION | Simulation 展示 | 轮到你们小组展示，并回答老师和其他联盟的问题。
-OPTION | 开始展示 | 0 | T_SIMULATION
-OUTCOME | 0 | 75 | 准备充分，展示和问答都很顺利。 | academic=6 stress=-10 energy=-15 | - | -
-OUTCOME | 0 | 75 | 基本完成，但有几个问题没答好。 | academic=2 stress=4 energy=-15 | - | -
-OUTCOME | 0 | 75 | 准备不足，老师指出了好几个问题。 | academic=-3 stress=14 energy=-20 | - | -
+EVENT | E_SIMULATION | Simulation Presentation | It's your group's turn to present and answer questions from the instructor and other alliances.
+OPTION | Start presenting | 0 | T_SIMULATION
+OUTCOME | 0 | 75 | Well prepared. The presentation and Q&A went smoothly. | academic=6 stress=-10 energy=-15 | - | -
+OUTCOME | 0 | 75 | Mostly done, but a few questions weren't answered well. | academic=2 stress=4 energy=-15 | - | -
+OUTCOME | 0 | 75 | Underprepared. The instructor pointed out several problems. | academic=-3 stress=14 energy=-20 | - | -
 
-EVENT | E_PROJECT_DUE | CS201 Final Project 提交截止 | 23:50，提交入口要关闭了。现在的进度和质量就是最终成绩。
-OPTION | 提交 | 0 | -
-OUTCOME | 100 | 0 | 作品已经提交，只剩周四的展示了。 | - | - | T_PROJECT
+EVENT | E_PROJECT_DUE | CS201 Final Project Deadline | 23:50. Submission is about to close. Your current progress and quality are your final grade.
+OPTION | Submit | 0 | -
+OUTCOME | 100 | 0 | Submitted. Only Thursday's presentation is left. | - | - | T_PROJECT
 
-EVENT | E_FINAL_PRESENTATION | CS201 Final Presentation | 16:15，Lab2。你们组只有 5 分钟加 2 分钟问答。
-OPTION | 开始展示 | 0 | T_PRESENTATION
-OUTCOME | 0 | 75 | 准备充分，展示和问答都很顺利。 | academic=10 stress=-10 energy=-15 | - | T_PRESENTATION
-OUTCOME | 0 | 75 | 基本完成，但有几个问题没答好。 | academic=3 stress=4 energy=-15 | - | T_PRESENTATION
-OUTCOME | 0 | 75 | 准备不足，老师指出了好几个问题。 | academic=-5 stress=14 energy=-20 | - | T_PRESENTATION
+EVENT | E_FINAL_PRESENTATION | CS201 Final Presentation | 16:15, Lab2. Your group gets 5 minutes plus 2 minutes of Q&A.
+OPTION | Start presenting | 0 | T_PRESENTATION
+OUTCOME | 0 | 75 | Well prepared. The presentation and Q&A went smoothly. | academic=10 stress=-10 energy=-15 | - | T_PRESENTATION
+OUTCOME | 0 | 75 | Mostly done, but a few questions weren't answered well. | academic=3 stress=4 energy=-15 | - | T_PRESENTATION
+OUTCOME | 0 | 75 | Underprepared. The instructor pointed out several problems. | academic=-5 stress=14 energy=-20 | - | T_PRESENTATION
 
-EVENT | E_BILIBILI | 不小心刷了会儿 B 站 | 你本来只想看一个视频……
+EVENT | E_BILIBILI | Accidentally Watched Videos | You only meant to watch one video...
 RANDOM | 30 | - | - | -
-OPTION | 继续刷 | 0 | -
-OUTCOME | 60 | 60 | 一个小时就这样过去了。 | life=5 stress=-3 | - | -
-OUTCOME | 40 | 120 | 回过神来已经两个小时了。 | life=6 stress=4 | - | -
-OPTION | 马上关掉 | 0 | -
-OUTCOME | 100 | 0 | 你关掉了网页，回到正事上。 | stress=2 | - | -
+OPTION | Keep watching | 0 | -
+OUTCOME | 60 | 60 | An hour just slipped away. | life=5 stress=-3 | - | -
+OUTCOME | 40 | 120 | By the time you snap out of it, two hours are gone. | life=6 stress=4 | - | -
+OPTION | Close it now | 0 | -
+OUTCOME | 100 | 0 | You close the tab and get back to work. | stress=2 | - | -
 
-EVENT | E_COLLAPSE | 彻底崩溃了 | 压力太大，你什么都做不下去了。
+EVENT | E_COLLAPSE | Total Breakdown | The stress is too much. You can't do anything.
 RANDOM | 40 | stress | 80 | -
-OPTION | 躺一会儿 | 0 | -
-OUTCOME | 100 | 120 | 两个小时过去了，你稍微缓过来一点。 | stress=-20 academic=-3 life=-5 | - | -
+OPTION | Lie down for a while | 0 | -
+OUTCOME | 100 | 120 | Two hours pass, and you recover a little. | stress=-20 academic=-3 life=-5 | - | -
 
-EVENT | E_FRIEND_DINNER | 朋友约你吃饭 | 朋友问你要不要出去吃顿好的。
+EVENT | E_FRIEND_DINNER | Dinner Invite | A friend asks if you want to go out for a nice meal.
 RANDOM | 20 | - | - | -
-OPTION | 去（¥45） | 45 | -
-OUTCOME | 100 | 120 | 吃了顿好的，聊了不少事情。 | money=-45 life=12 stress=-8 energy=6 | - | -
-OPTION | 不去 | 0 | -
-OUTCOME | 100 | 0 | 你回了句“下次吧”。 | life=-2 | - | -
+OPTION | Go (¥45) | 45 | -
+OUTCOME | 100 | 120 | A good meal and a long chat. | money=-45 life=12 stress=-8 energy=6 | - | -
+OPTION | Don't go | 0 | -
+OUTCOME | 100 | 0 | You reply, "Next time." | life=-2 | - | -
 
-EVENT | E_AI_QUOTA | 共享的 AI 额度用完了 | 你正想让 AI 帮忙查个 bug，结果额度用完了。
+EVENT | E_AI_QUOTA | Shared AI Quota Used Up | You were about to ask AI to help find a bug, but the quota is gone.
 RANDOM | 20 | - | - | -
-OPTION | 自己硬写 | 0 | -
-OUTCOME | 100 | 60 | 查了半天文档，最后还是自己写出来了。 | stress=8 energy=-10 | T_PROJECT 6 6 | -
-OPTION | 先放着 | 0 | -
-OUTCOME | 100 | 30 | 你合上电脑，去楼下走了一圈。 | stress=-3 | - | -
+OPTION | Push through on your own | 0 | -
+OUTCOME | 100 | 60 | After a long time in the docs, you wrote it yourself. | stress=8 energy=-10 | T_PROJECT 6 6 | -
+OPTION | Leave it for now | 0 | -
+OUTCOME | 100 | 30 | You close your laptop and take a walk downstairs. | stress=-3 | - | -
 
-EVENT | E_GROUP_MATE | 组员没来 | 约好一起写 Project，组员却迟迟没出现。
+EVENT | E_GROUP_MATE | Teammate No-Show | You planned to work on the Project together, but your teammate never shows up.
 RANDOM | 20 | - | - | -
-OPTION | 自己先做 | 0 | -
-OUTCOME | 100 | 90 | 你一个人做完了两个人的活。 | stress=10 energy=-15 | T_PROJECT 12 4 | -
-OPTION | 在群里催一催 | 0 | -
-OUTCOME | 100 | 60 | 等到最后也没人回。 | stress=6 | - | -
+OPTION | Start on your own | 0 | -
+OUTCOME | 100 | 90 | You did two people's work by yourself. | stress=10 energy=-15 | T_PROJECT 12 4 | -
+OPTION | Ping the group chat | 0 | -
+OUTCOME | 100 | 60 | Nobody ever replied. | stress=6 | - | -
 
-EVENT | E_DOZE | 不小心睡着了 | 你实在太困，趴在桌上就睡着了。
+EVENT | E_DOZE | Dozed Off | You were so tired you fell asleep on your desk.
 RANDOM | 40 | energy | - | 29
-OPTION | 继续 | 0 | -
-OUTCOME | 100 | 90 | 醒来时已经过去一个半小时。 | energy=15 stress=3 | - | -
+OPTION | Continue | 0 | -
+OUTCOME | 100 | 90 | When you wake up, an hour and a half has passed. | energy=15 stress=3 | - | -

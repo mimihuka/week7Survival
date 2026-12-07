@@ -13,7 +13,7 @@ public class SelfTest {
     public static void main(String[] args) throws Exception {
         // 测试 1：剧情文件能读
         Story story = Story.load();
-        check("story.txt 读取成功", story.events.size() > 0);
+        check("story.txt loads", story.events.size() > 0);
 
         // 测试 2：随机玩 200 局，每局都要走到周四 24:00，并且 4 节 CS201 课都上了
         boolean allOk = true;
@@ -24,12 +24,12 @@ public class SelfTest {
                 allOk = false;
             }
         }
-        check("200 局都能玩到周四 24:00，并且上了 4 次 CS201 课", allOk);
+        check("200 games all reach Thu 24:00 with 4 CS201 lectures", allOk);
 
         // 测试 3：同一个 Game 对象再玩一局，日程要重新装满（以前出过上一局把日程用光的 bug）
         Game again = new Game(story);
         play(again, true);
-        check("同一个游戏再来一局，日程仍然完整", play(again, true) == 4);
+        check("Play again on the same Game keeps the full schedule", play(again, true) == 4);
 
         // 测试 4：用公式自己算一遍综合分，看和 finalScore() 一样不一样
         // 这局完全不做任务，所以 Project 的完成度很低，用来检查加分是按完成度算的
@@ -38,9 +38,9 @@ public class SelfTest {
         long expected = Math.round(lazy.stat("academic") * 0.4 + (100 - lazy.stat("stress")) * 0.15
                 + lazy.stat("life") * 0.15 + lazy.stat("health") * 0.2
                 + lazy.findTask("T_PROJECT").score() / 10.0);
-        check("Project 加分按完成度计算", lazy.finalScore() == expected);
+        check("Project bonus follows its score", lazy.finalScore() == expected);
 
-        System.out.println("通过 " + passed + " 项，失败 " + failed + " 项");
+        System.out.println("Passed " + passed + ", failed " + failed);
         if (failed > 0) {
             System.exit(1); // 有失败时返回非 0，方便脚本判断
         }

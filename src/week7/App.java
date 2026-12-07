@@ -10,8 +10,8 @@ public class App {
         try {
             story = Story.load();
         } catch (Exception e) {
-            JOptionPane.showMessageDialog(null, "剧情文件 story.txt 读取失败：\n" + e.getMessage(),
-                    "无法启动", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, "Could not read story file story.txt:\n" + e.getMessage(),
+                    "Cannot start", JOptionPane.ERROR_MESSAGE);
             return;
         }
         // 2. 创建游戏和窗口，start() 会先弹出属性分配框，再开始第一局

@@ -8,7 +8,7 @@ import java.util.ArrayList;
  */
 public class Location {
     public String id;    // 例如 "dorm"，也是图片的文件名
-    public String name;  // 例如 "宿舍"
+    public String name;  // 例如 "Dorm"
     public int x, y, w, h;
     // 在这里能做的事，存的是事件 ID，例如宿舍有 "E_SLEEP" 和 "E_REST"
     public ArrayList<String> actions = new ArrayList<String>();

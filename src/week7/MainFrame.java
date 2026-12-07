@@ -12,6 +12,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.SpinnerNumberModel;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -50,7 +51,7 @@ public class MainFrame extends JFrame {
 
         // ---- 顶部状态栏 ----
         status.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        status.setText("<html>时间<br>数值</html>"); // 先放两行字，让 pack() 留出两行的高度
+        status.setText("<html>Time<br>Stats</html>"); // 先放两行字，让 pack() 留出两行的高度
         status.setIcon(icon("characters/student_portrait", 44, 44)); // 左边的学生头像
         BufferedImage seal = image("ui/campus_seal");
         if (seal != null) {
@@ -80,21 +81,25 @@ public class MainFrame extends JFrame {
         setLocationRelativeTo(null);  // 窗口放在屏幕中间
     }
 
-    /** 弹出属性分配窗口，分配好后开始新的一局。 */
+    /** 弹出开局窗口：输入名字、分配属性，填好后开始新的一局。 */
     public void start() {
-        String[] names = {"理科能力", "文科能力", "心理韧性", "家庭经济"};
+        String[] names = {"STEM", "Humanities", "Resilience", "Family Wealth"};
         // 一直问，直到玩家分配的点数合法，或者点了取消
         while (true) {
-            // 做一个两列的面板：左边是名字，右边是 1~5 的数字选择框（默认 3）
+            // 做一个两列的面板：左边是说明文字，右边是输入框或 1~5 的数字选择框（默认 3）
             JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
+            // 第一行：名字输入框，默认填上一次的名字（第一次是 "Student"）
+            JTextField nameField = new JTextField(game.playerName);
+            panel.add(new JLabel("Your name"));
+            panel.add(nameField);
             JSpinner[] spinners = new JSpinner[4];
             for (int i = 0; i < 4; i++) {
                 spinners[i] = new JSpinner(new SpinnerNumberModel(3, 1, 5, 1));
-                panel.add(new JLabel(names[i] + "（1-5）"));
+                panel.add(new JLabel(names[i] + " (1-5)"));
                 panel.add(spinners[i]);
             }
             int answer = JOptionPane.showConfirmDialog(null, panel,
-                    "分配属性：总计不超过 " + Game.BUDGET + " 点", JOptionPane.OK_CANCEL_OPTION);
+                    "New game: enter your name and assign points (total at most " + Game.BUDGET + ")", JOptionPane.OK_CANCEL_OPTION);
             if (answer != JOptionPane.OK_OPTION) {
                 System.exit(0); // 点了取消或关掉对话框，就退出游戏
             }
@@ -105,11 +110,17 @@ public class MainFrame extends JFrame {
                 a[i] = (Integer) spinners[i].getValue();
                 total += a[i];
             }
+            // 名字去掉前后空格；没填就还用 "Student"
+            String name = nameField.getText().trim();
+            if (name.length() == 0) {
+                name = "Student";
+            }
             if (total <= Game.BUDGET) {
+                game.playerName = name; // 要在 newGame 之前设好，开局日志会用到名字
                 game.newGame(a[0], a[1], a[2], a[3]);
                 break;
             }
-            JOptionPane.showMessageDialog(null, "总点数 " + total + " 超过了 " + Game.BUDGET + " 点。");
+            JOptionPane.showMessageDialog(null, "Total " + total + " is more than " + Game.BUDGET + " points.");
         }
         setVisible(true);
         refresh();
@@ -124,14 +135,14 @@ public class MainFrame extends JFrame {
     /** 按 Game 现在的状态，把整个界面重新画一遍。每按一次按钮都会调用。 */
     public void refresh() {
         // ---- 顶部：时间和六项数值（用 HTML 的 <br> 换行） ----
-        String top = "<html><b>" + game.clock() + "</b><br>";
+        String top = "<html><b>" + game.playerName + "  |  " + game.clock() + "</b><br>";
         for (int i = 0; i < Game.STAT_KEYS.length; i++) {
-            top += Game.STAT_NAMES[i] + " " + game.stat(Game.STAT_KEYS[i]) + "　";
+            top += Game.STAT_NAMES[i] + " " + game.stat(Game.STAT_KEYS[i]) + "&nbsp;&nbsp;&nbsp;";
         }
         status.setText(top + "</html>");
 
         // ---- 右边文字 ----
-        eventText.setText("【" + game.title + "】\n\n" + game.text);
+        eventText.setText("[ " + game.title + " ]\n\n" + game.text);
 
         // ---- 右上图片：事件中优先用这个地点的事件图，没有的话（或者自由时间）用地点照片 ----
         ImageIcon pic = null;
@@ -150,7 +161,7 @@ public class MainFrame extends JFrame {
             for (Task t : game.tasks) {
                 if (t.canWork()) {
                     String where = game.story.location(t.locationId).name;
-                    addButton(t.name + "（" + where + "，进度 " + t.progress + " / 质量 " + t.quality + "）", "task", t.id);
+                    addButton(t.name + " (" + where + ", progress " + t.progress + " / quality " + t.quality + ")", "task", t.id);
                 }
             }
             for (String id : game.story.location(game.location).actions) {
@@ -163,9 +174,9 @@ public class MainFrame extends JFrame {
                 addButton(options.get(i).text, "choose", "" + i);
             }
         } else if (game.phase == Game.RESULT) {
-            addButton("继续", "continue", "");
+            addButton("Continue", "continue", "");
         } else {
-            addButton("再来一局", "again", "");
+            addButton("Play Again", "again", "");
         }
 
         // ---- 底部日志：ArrayDeque 从栈顶开始遍历，所以最新的一条在最上面 ----
