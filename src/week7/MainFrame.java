@@ -9,6 +9,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
@@ -28,7 +29,7 @@ import java.util.HashMap;
 
 /**
  * 游戏的主窗口（继承 JFrame）。布局用 BorderLayout：
- *   上（NORTH）：头像、时间、六项数值
+ *   上（NORTH）：左边头像、名字、时间、金钱；右边五个进度条（学业、压力、精力、生活、健康）
  *   中（CENTER）：地图 MapPanel
  *   右（EAST）：图片、事件文字、按钮
  *   下（SOUTH）：日志
@@ -36,7 +37,9 @@ import java.util.HashMap;
  */
 public class MainFrame extends JFrame {
     public Game game;
-    private JLabel status = new JLabel();       // 顶部状态栏
+    private JLabel status = new JLabel();       // 顶部状态栏左边：头像、名字、时间、金钱
+    private JProgressBar[] bars = new JProgressBar[5]; // 顶部右边的五个进度条，顺序和 Game.STAT_KEYS 的前五个一样
+    private JLabel[] barLabels = new JLabel[5];        // 每个进度条左边的文字，例如 "Energy 80"
     private MapPanel map;                       // 地图
     private JLabel picture = new JLabel();      // 右上角的图片
     private JTextArea eventText = textArea();   // 事件文字
@@ -51,12 +54,32 @@ public class MainFrame extends JFrame {
 
         // ---- 顶部状态栏 ----
         status.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        status.setText("<html>Time<br>Stats</html>"); // 先放两行字，让 pack() 留出两行的高度
+        status.setText("<html>Time<br>Money</html>"); // 先放两行字，让 pack() 留出两行的高度
         status.setIcon(icon("characters/student_portrait", 44, 44)); // 左边的学生头像
         BufferedImage seal = image("ui/campus_seal");
         if (seal != null) {
             setIconImage(seal); // 窗口图标用校徽
         }
+
+        // 右边的五个进度条：0~100 的数值用进度条显示，左边一个标签写名字和数字
+        // （系统原生的进度条不一定能在条上显示文字，所以文字单独放在标签里）
+        // GridLayout(0, 3)：每行 3 格，五个自动排成两行
+        JPanel barPanel = new JPanel(new GridLayout(0, 3, 12, 4));
+        barPanel.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        for (int i = 0; i < bars.length; i++) {
+            bars[i] = new JProgressBar(0, 100);   // 最小 0，最大 100
+            barLabels[i] = new JLabel(Game.STAT_NAMES[i]);
+            barLabels[i].setPreferredSize(new Dimension(85, 20)); // 标签固定宽度，进度条才能对齐
+            JPanel cell = new JPanel(new BorderLayout(4, 0)); // 一格 = 左边标签 + 右边进度条
+            cell.add(barLabels[i], BorderLayout.WEST);
+            cell.add(bars[i], BorderLayout.CENTER);
+            cell.setPreferredSize(new Dimension(200, 20));
+            barPanel.add(cell);
+        }
+        // 顶部 = 左边文字 + 右边进度条
+        JPanel top = new JPanel(new BorderLayout());
+        top.add(status, BorderLayout.WEST);
+        top.add(barPanel, BorderLayout.EAST);
 
         // ---- 右边：图片在上，文字在中间，按钮在下 ----
         buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS)); // 按钮竖着排
@@ -73,7 +96,7 @@ public class MainFrame extends JFrame {
         logPane.setPreferredSize(new Dimension(1040, 130));
 
         // 把四块放进窗口
-        add(status, BorderLayout.NORTH);
+        add(top, BorderLayout.NORTH);
         add(map, BorderLayout.CENTER);
         add(right, BorderLayout.EAST);
         add(logPane, BorderLayout.SOUTH);
@@ -134,12 +157,16 @@ public class MainFrame extends JFrame {
 
     /** 按 Game 现在的状态，把整个界面重新画一遍。每按一次按钮都会调用。 */
     public void refresh() {
-        // ---- 顶部：时间和六项数值（用 HTML 的 <br> 换行） ----
-        String top = "<html><b>" + game.playerName + "  |  " + game.clock() + "</b><br>";
-        for (int i = 0; i < Game.STAT_KEYS.length; i++) {
-            top += Game.STAT_NAMES[i] + " " + game.stat(Game.STAT_KEYS[i]) + "&nbsp;&nbsp;&nbsp;";
+        // ---- 顶部左边：名字、时间，第二行是金钱（金钱没有上限，所以不用进度条） ----
+        status.setText("<html><b>" + game.playerName + "  |  " + game.clock() + "</b><br>"
+                + Game.STAT_NAMES[5] + " " + game.stat("money") + "</html>");
+
+        // ---- 顶部右边：五个进度条，值和文字都按 Game 里的数值更新 ----
+        for (int i = 0; i < bars.length; i++) {
+            int value = game.stat(Game.STAT_KEYS[i]);
+            bars[i].setValue(value);
+            barLabels[i].setText(Game.STAT_NAMES[i] + " " + value);
         }
-        status.setText(top + "</html>");
 
         // ---- 右边文字 ----
         eventText.setText("[ " + game.title + " ]\n\n" + game.text);
