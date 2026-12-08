@@ -74,7 +74,7 @@ public class Story {
                 event = new Event(f[1], f[2], f[3]);
                 events.put(event.id, event);
             } else if (f[0].equals("RANDOM")) {
-                // RANDOM | 权重 | 条件数值 | 最小值 | 最大值   （没有条件的写 -）
+                // RANDOM | 权重 | 条件数值 | 最小值 | 最大值 | 任务条件（没有的写 -）
                 event.weight = toInt(f[1]);
                 if (!f[2].equals("-")) {
                     event.condStat = f[2];
@@ -84,6 +84,9 @@ public class Story {
                 }
                 if (!f[4].equals("-")) {
                     event.condMax = toInt(f[4]);
+                }
+                if (f.length > 5 && !f[5].equals("-")) {
+                    event.condTask = f[5];
                 }
                 randomEvents.add(event);
             } else if (f[0].equals("OPTION")) {

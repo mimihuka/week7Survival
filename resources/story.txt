@@ -35,7 +35,7 @@ ENDING | 42 | III. Barely Alive | Week 7 is over, and all you want is to lie in 
 ENDING | 0 | IV. This Week Won | Too much at once. You finally learned that some weeks you just have to get through.
 
 # EVENT   | ID | 标题 | 开场文字
-# RANDOM  | 权重 | 条件数值(没有写-) | 最小值 | 最大值        （只有随机事件才写这一行）
+# RANDOM  | 权重 | 条件数值(没有写-) | 最小值 | 最大值 | 任务条件(交了就消失，没有写-)   （只有随机事件才写这一行）
 # OPTION  | 按钮文字 | 需要的钱 | 表现类任务(没有写-)
 # OUTCOME | 概率权重 | 分钟 | 结果文字 | 数值变化(如 energy=-10 stress=5) | 推进任务(任务ID 进度 质量) | 提交任务
 # 数值名：academic 学业, stress 压力, energy 精力, life 生活, health 健康, money 金钱
@@ -65,11 +65,6 @@ OPTION | Polish quality | 0 | -
 OUTCOME | 85 | 60 | You went over everything and fixed quite a few holes. | stress=4 energy=-8 | T_SIMULATION 8 20 | -
 OUTCOME | 15 | 60 | You found a deeply hidden problem, and fixing it was painful. | stress=8 energy=-12 | T_SIMULATION 4 10 | -
 
-# E_SLEEP 不放在任何地点的按钮里：每天做完 3 件事会自动睡觉，用的是它第一个选项的第一个结果
-EVENT | E_SLEEP | Sleep | You decide to get some real sleep. If you have class, the alarm will wake you.
-OPTION | Sleep 8 hours | 0 | -
-OUTCOME | 100 | 480 | You got a full night's sleep. | energy=80 stress=-10 health=5 | - | -
-
 EVENT | E_REST | Short Rest | You lean back in your chair and close your eyes for a while.
 OPTION | Rest 1 hour | 0 | -
 OUTCOME | 100 | 60 | Your head feels much clearer. | energy=10 stress=-2 | - | -
@@ -98,14 +93,10 @@ OUTCOME | 100 | 45 | You worked up a sweat, and your head feels much clearer. | 
 EVENT | E_LECTURE | CS201 Lecture | 13:15. CS201 starts. Today's topic: Map and Hash Table.
 OPTION | Pay attention | 0 | -
 OUTCOME | 100 | 75 | You followed the lecture and noted the key review points. | academic=3 energy=-12 stress=2 | - | -
-OPTION | Scroll your phone | 0 | -
-OUTCOME | 100 | 75 | You barely heard a thing, but you feel a bit more relaxed. | academic=-3 energy=-4 life=5 stress=-3 | - | -
 
 EVENT | E_SWIM | Swimming Class | 18:00. Swimming class. The water is a bit cold.
 OPTION | Swim properly | 0 | -
 OUTCOME | 100 | 75 | After swimming you feel a lot lighter. | energy=-15 health=8 stress=-6 | - | -
-OPTION | Splash around in the shallow end | 0 | -
-OUTCOME | 100 | 75 | You spent most of the class soaking by the edge of the pool. | energy=-5 life=3 | - | -
 
 EVENT | E_SIMULATION | Simulation Presentation | It's your group's turn to present and answer questions from the instructor and other alliances.
 OPTION | Start presenting | 0 | T_SIMULATION
@@ -144,14 +135,14 @@ OPTION | Don't go | 0 | -
 OUTCOME | 100 | 0 | You reply, "Next time." | life=-2 | - | -
 
 EVENT | E_AI_QUOTA | Shared AI Quota Used Up | You were about to ask AI to help find a bug, but the quota is gone.
-RANDOM | 20 | - | - | -
+RANDOM | 20 | - | - | - | T_PROJECT
 OPTION | Push through on your own | 0 | -
 OUTCOME | 100 | 60 | After a long time in the docs, you wrote it yourself. | stress=8 energy=-10 | T_PROJECT 6 6 | -
 OPTION | Leave it for now | 0 | -
 OUTCOME | 100 | 30 | You close your laptop and take a walk downstairs. | stress=-3 | - | -
 
 EVENT | E_GROUP_MATE | Teammate No-Show | You planned to work on the Project together, but your teammate never shows up.
-RANDOM | 20 | - | - | -
+RANDOM | 20 | - | - | - | T_PROJECT
 OPTION | Start on your own | 0 | -
 OUTCOME | 100 | 90 | You did two people's work by yourself. | stress=10 energy=-15 | T_PROJECT 12 4 | -
 OPTION | Ping the group chat | 0 | -

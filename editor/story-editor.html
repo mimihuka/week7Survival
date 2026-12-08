@@ -111,6 +111,7 @@ function parseTxt(text) {
         if (dash(f[2])) e.random.stat = f[2];
         if (dash(f[3])) e.random.min = num(f[3]);
         if (dash(f[4])) e.random.max = num(f[4]);
+        if (dash(f[5])) e.random.task = f[5];
         break;
       }
       case 'OPTION':
@@ -146,14 +147,14 @@ function toTxt(S) {
   L.push('', '# ENDING | 最低分 | 标题 | 文字   （从上往下找第一个满足的，所以分数从高写到低）');
   [...S.endings].sort((a, b) => b.minScore - a.minScore).forEach(x => L.push(row('ENDING', x.minScore, x.title, x.text)));
   L.push('', '# EVENT   | ID | 标题 | 开场文字',
-    '# RANDOM  | 权重 | 条件数值(没有写-) | 最小值 | 最大值        （只有随机事件才写这一行）',
+    '# RANDOM  | 权重 | 条件数值(没有写-) | 最小值 | 最大值 | 任务条件(交了就消失，没有写-)',
     '# OPTION  | 按钮文字 | 需要的钱 | 表现类任务(没有写-)',
     '# OUTCOME | 概率权重 | 分钟 | 结果文字 | 数值变化(如 energy=-10 stress=5) | 推进任务(任务ID 进度 质量) | 提交任务',
     '# 数值名：academic 学业, stress 压力, energy 精力, life 生活, health 健康, money 金钱',
     '# 表现类选项正好写 3 个 OUTCOME：好、一般、差，概率按任务完成度算。');
   for (const e of S.events) {
     L.push('', row('EVENT', e.id, e.title, e.text));
-    if (e.random) L.push(row('RANDOM', e.random.weight || 0, e.random.stat, e.random.min, e.random.max));
+    if (e.random) L.push(row('RANDOM', e.random.weight || 0, e.random.stat, e.random.min, e.random.max, e.random.task));
     for (const o of e.options) {
       L.push(row('OPTION', o.text, o.money || 0, o.performance));
       for (const r of o.outcomes) {
@@ -274,8 +275,10 @@ const VIEWS = {
   },
 };
 function cond(r) {
-  if (!r.stat) return '，随时可能';
-  return '，条件：' + STATS[r.stat] + (r.min != null ? ' ≥ ' + r.min : '') + (r.max != null ? ' ≤ ' + r.max : '');
+  let s = '';
+  if (r.stat) s += '，条件：' + STATS[r.stat] + (r.min != null ? ' ≥ ' + r.min : '') + (r.max != null ? ' ≤ ' + r.max : '');
+  if (r.task) s += '，且任务 ' + r.task + ' 还没交';
+  return s || '，随时可能';
 }
 
 function eventView(i) {
@@ -287,7 +290,8 @@ function eventView(i) {
     <div class="row muted">${used.length ? '在这里出现：' + used.map(esc).join('；') : (e.random ? '' : '还没有地方用到它，可以在日程 / 地点 / 任务里引用。')}</div>
     <div class="row"><label><input type="checkbox" data-act="toggleRandom" data-i="${i}"${e.random ? ' checked' : ''}> 作为随机事件</label>${e.random ? `
       权重 ${inp(p + '.random.weight', e.random.weight, 'n')} 条件 ${sel(p + '.random.stat', e.random.stat || '', STATS, '无')}
-      ${e.random.stat ? `≥ ${inp(p + '.random.min', e.random.min, 'n')} ≤ ${inp(p + '.random.max', e.random.max, 'n')}<span class="muted">（空着 = 不限）</span>` : ''}` : ''}</div></div>`;
+      ${e.random.stat ? `≥ ${inp(p + '.random.min', e.random.min, 'n')} ≤ ${inp(p + '.random.max', e.random.max, 'n')}<span class="muted">（空着 = 不限）</span>` : ''}
+      任务 ${sel(p + '.random.task', e.random.task || '', taskChoices(), '无')}<span class="muted">（选中的任务提交后，这个事件不再出现）</span>` : ''}</div></div>`;
   e.options.forEach((o, j) => {
     const q = `${p}.options.${j}`, perf = !!o.performance;
     h += `<div class="box opt"><div class="row"><b>选项 ${j + 1}</b> ${inp(q + '.text', o.text)} 需要金钱 ${inp(q + '.money', o.money, 'n')}

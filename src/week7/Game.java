@@ -23,7 +23,8 @@ public class Game {
     public static final int START = 8 * 60;          // 开始时间：第一天（周五）08:00
     public static final int END = 7 * DAY;           // 结束时间：第七天（周四）24:00
     public static final int TRAVEL_MINUTES = 10;     // 走到另一个地点要 10 分钟
-    public static final int RANDOM_RATE = 20;        // 每做完一件事，有 20% 的概率出随机事件
+    // 每做完一件事，有 20% 的概率出随机事件。测试里会临时把它改成 0，所以这里不是 final
+    public static int RANDOM_RATE = 20;
     public static final int BUDGET = 14;             // 开局四项属性加起来不能超过 14 点
     public static final int ACTIONS_PER_DAY = 3;     // 每天最多自己做 3 件事（任务或地点里的活动）
     public static final String[] STAT_KEYS = {"academic", "stress", "energy", "life", "health", "money"};
@@ -35,7 +36,7 @@ public class Game {
 
     // ---- 玩家 ----
     public String playerName = "Student"; // 玩家的名字，开局时在对话框里输入
-    public int stem, humanities, resilience, wealth;  // 开局分配的属性：理科、文科、心理韧性、家庭经济，每项 1~5
+    public int stem, humanities, resilience;  // 开局分配的属性：理科、文科、心理韧性，每项 1~5
     public HashMap<String, Integer> stats = new HashMap<String, Integer>(); // 六项数值，例如 "energy" -> 80
     public ArrayList<Task> tasks = new ArrayList<Task>();      // 这一局的三个任务
     public ArrayDeque<String> log = new ArrayDeque<String>();   // 日志，当栈用：最新的一条在最上面
@@ -60,7 +61,7 @@ public class Game {
         this.stem = stem;
         this.humanities = humanities;
         this.resilience = resilience;
-        this.wealth = wealth;
+        // 第四个参数 wealth（家庭经济）只用来算初始金钱，开局之后不再需要保存
 
         // 六项初始数值；钱由家庭经济决定
         stats.clear();
@@ -110,17 +111,42 @@ public class Game {
         moveTo(task.locationId);
         // 走路途中可能被日程打断，只有还在自由时间才开始做
         if (phase == FREE) {
-            actionsToday++; // 算今天的一件事
-            open(story.events.get(task.eventId), task.name);
+            startActivity(story.events.get(task.eventId), task.name);
         }
     }
 
-    /** 做当前地点的一件事（睡觉、吃饭……）。 */
+    /** 做当前地点的一件事（吃饭、运动……）。 */
     public void startAction(String eventId) {
         if (phase == FREE) {
-            actionsToday++; // 算今天的一件事
-            open(story.events.get(eventId), null);
+            startActivity(story.events.get(eventId), null);
         }
+    }
+
+    /**
+     * 开始一件事的公共步骤：先确认这个事件里至少有一个买得起的选项，
+     * 再消耗一次行动机会并打开事件。
+     * 钱不够就什么都不做（不扣行动次数、不推进时间），免得玩家白白浪费一天三次机会。
+     */
+    private void startActivity(Event event, String name) {
+        if (event == null || event.options.isEmpty()) {
+            return;
+        }
+        if (!hasAffordableOption(event)) {
+            addLog(clock() + " Not enough money for: " + event.title);
+            return;
+        }
+        actionsToday++; // 算今天的一件事
+        open(event, name);
+    }
+
+    /** 这个事件里有没有至少一个现在买得起的选项。 */
+    private boolean hasAffordableOption(Event event) {
+        for (Option o : event.options) {
+            if (stat("money") >= o.money) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 选择第 index 个选项（只算钱够的那些选项）。 */
@@ -130,14 +156,19 @@ public class Game {
             return;
         }
         Option option = options.get(index);
-        // 表现类选项按任务完成度抽结果，普通选项按概率抽
-        Outcome outcome;
+        resolveOption(option);
+    }
+
+    /**
+     * 结算一个选项：表现类选项按任务完成度抽结果，普通选项按概率抽。
+     * 玩家手动选择（choose）和固定日程自动参加（attend）都走这里，规则只写一份。
+     */
+    private void resolveOption(Option option) {
         if (option.performanceTask != null) {
-            outcome = pickByPerformance(option);
+            settle(pickByPerformance(option));
         } else {
-            outcome = pickByChance(option);
+            settle(pickByChance(option));
         }
-        settle(outcome);
     }
 
     /** 看完结果，点“继续”。 */
@@ -192,16 +223,18 @@ public class Game {
      * 日程结束后 next() 会再调用这里，继续往第二天跳。
      */
     private void endDay() {
-        int tomorrow = (time / DAY + 1) * DAY + START; // 第二天 08:00：今天是第几天 +1，再加 8 小时
+        // 下一个 08:00。用 (time - START) 来算，跨过午夜后（例如周六 00:55）仍然属于“周六这一天”，
+        // 不会再因为 time / DAY 已经变成第二天而多跳一整天。
+        int tomorrow = ((time - START) / DAY + 1) * DAY + START;
         int stop = Math.min(tomorrow, nextBoundary());  // 不能越过下一个日程
         time = stop;
         if (stop == tomorrow) {
-            // 真的到了第二天：自动回宿舍睡了一觉，效果用 story.txt 里“睡觉”事件的结果
-            Outcome sleep = story.events.get("E_SLEEP").options.get(0).outcomes.get(0);
+            // 真的到了第二天：自动回宿舍睡了一觉。
+            // 这几个数字以前写在 story.txt 的 E_SLEEP 里，但游戏从来不会打开那个事件，所以直接写在这里。
             HashMap<String, Integer> before = new HashMap<String, Integer>(stats);
-            for (String key : sleep.stats.keySet()) {
-                addStat(key, sleep.stats.get(key));
-            }
+            addStat("energy", 80);
+            addStat("stress", -10);
+            addStat("health", 5);
             location = "dorm";
             actionsToday = 0; // 新的一天，重新计数
             addLog(clock() + " Day over. You went back to the dorm and slept." + changeText(before));
@@ -219,12 +252,7 @@ public class Game {
         title = due.name;
         addLog(clock() + " Attended " + due.name + ".");
         Option option = event.options.get(0); // 日程事件的第一个选项就是“正常参加”
-        // 展示类日程按任务完成度抽结果，其他按概率抽（和 choose() 一样）
-        if (option.performanceTask != null) {
-            settle(pickByPerformance(option));
-        } else {
-            settle(pickByChance(option));
-        }
+        resolveOption(option);                 // 和玩家手动选一样，只是不用问
         next(false); // settle 会停在“看结果”，这里直接跳过，接着往下走
     }
 
@@ -455,12 +483,9 @@ public class Game {
 
     /** 改一项数值：金钱不能小于 0，其他五项限制在 0~100。 */
     public void addStat(String key, int delta) {
-        int value = stats.get(key) + delta;
-        if (value < 0) {
-            value = 0;
-        }
-        if (value > 100 && !key.equals("money")) {
-            value = 100;
+        int value = Math.max(0, stat(key) + delta);   // 最低是 0
+        if (!key.equals("money")) {
+            value = Math.min(100, value);             // 除金钱外最高是 100
         }
         stats.put(key, value);
     }
@@ -502,21 +527,9 @@ public class Game {
         if (time >= END) {
             return "Thu 12/10 24:00";
         }
-        return timeText(time);
-    }
-
-    /** 把分钟数变成 "Mon 12/07 13:15"：除以 1440 得到第几天，余数是当天的分钟。 */
-    private static String timeText(int minutes) {
-        int m = minutes % DAY;
-        return DAY_NAMES[minutes / DAY] + " " + twoDigits(m / 60) + ":" + twoDigits(m % 60);
-    }
-
-    /** 一位数前面补 0，例如 5 → "05"。 */
-    private static String twoDigits(int n) {
-        if (n < 10) {
-            return "0" + n;
-        }
-        return "" + n;
+        int m = time % DAY;
+        // %02d 会自动把 5 补成 "05"，不需要自己写补零的方法
+        return String.format("%s %02d:%02d", DAY_NAMES[time / DAY], m / 60, m % 60);
     }
 
     /** 返回 0 到 n-1 之间的随机整数。Math.random() 返回 0 到 1 之间（不含 1）的小数。 */

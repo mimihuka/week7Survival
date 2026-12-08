@@ -9,12 +9,59 @@ campus map, work on three assignments, attend fixed classes and presentations,
 and deal with random events while keeping six stats in balance. The game ends
 on its own and gives one of four endings. (In-game text is in English.)
 
-This is the slimmed-down version: about 920 lines of Java (not counting
-comments or blank lines). The UI is plain Swing components on a plain gray map;
+This is the slimmed-down version: 11 Java files, about 990 lines of Java (not
+counting comments or blank lines), plus a separate headless test. The UI is
+plain Swing components on a plain gray map;
 the location and event photos come from `resources/images/`. All story content
 (schedule, events, choices, results, locations, tasks, endings) lives in
 `resources/story.txt`, which you can edit in a browser with
 `editor/story-editor.html` (see section 7).
+
+## v3.1 changes
+
+- The action buttons on the right now wrap their label and size themselves to the
+  wrapped text, so `task name (location, progress x / quality y)` is shown in full
+  instead of being cut off with an ellipsis.
+
+## v3.2 changes
+
+Refactor pass focused on removing dead content and duplicated logic, plus three
+game-rule fixes. No new classes, no new libraries, no lambdas.
+
+**Removed / cleaned up**
+
+- Deleted the two `OPTION`/`OUTCOME` blocks that a fixed schedule can never reach
+  (`Scroll your phone`, `Splash around in the shallow end`) — `attend()` always
+  picks the first option.
+- Dropped the unused `Game.wealth` field; the constructor parameter is still used
+  to set the starting money.
+- Inlined the `E_SLEEP` event: sleeping is a fixed rule, so its three stat changes
+  are now written directly in `Game.endDay()` and the event is gone from
+  `story.txt`.
+- `SelfTest` moved out of the game sources into `test/week7/` and is no longer
+  packaged into the JAR.
+
+**De-duplicated logic**
+
+- `Game.resolveOption()` — `choose()` and `attend()` no longer repeat the
+  "performance vs chance" decision.
+- `Game.startActivity()` — the shared part of `startTask()` / `startAction()`
+  (affordability check, action counter, opening the event).
+- `Task.add()` and `Game.addStat()` clamp with `Math.max` / `Math.min`.
+- `Game.clock()` uses `String.format("%02d:%02d")`; `timeText()` and `twoDigits()`
+  are gone.
+- `MainFrame` builds the log with `String.join("\n", game.log)`.
+
+**Rule fixes**
+
+- Starting an activity with no affordable option no longer burns one of the three
+  daily actions (and no longer advances time) — the game logs a line instead.
+- Crossing midnight no longer skips a whole day: sleeping lands on the *next*
+  08:00 instead of the day after.
+- Random events that need the Final Project (`E_AI_QUOTA`, `E_GROUP_MATE`) stop
+  appearing once `T_PROJECT` is submitted. `RANDOM` gained an optional sixth field
+  for this, and the story editor understands it.
+- `SelfTest` grew from 5 to 9 checks covering the three fixes above.
 
 ---
 
@@ -65,14 +112,21 @@ source root) and run `week7.App`.
 
 ## 3. Test
 
+The automatic test lives in its own source folder, so it is compiled separately
+and never ends up in the JAR.
+
 ```bash
-java -cp build week7.SelfTest
+javac -encoding UTF-8 -cp build -d build-test test/week7/SelfTest.java
+java -cp "build;build-test" week7.SelfTest      # macOS/Linux: build:build-test
 ```
 
 This runs without opening a window. It checks that `story.txt` loads, plays
 200 random games and checks that each one reaches Thursday 24:00 with all four
-CS201 lectures, that "play again" still has the full schedule, and that the
-Final Project bonus follows the project's progress and quality.
+CS201 lectures, that "play again" still has the full schedule, that the Final
+Project bonus follows the project's progress and quality, and that:
+no-money actions do not consume an action point, crossing midnight lands on the
+next 08:00 (not the day after), and project-tied random events stop after the
+project is submitted.
 
 ## 4. Code structure
 
@@ -93,7 +147,7 @@ src/week7/ScheduleEntry.java  Fixed event at a set time (Comparable, kept in a P
 src/week7/Location.java     A map rectangle and the actions available there
 src/week7/MainFrame.java    The window: stats bar, picture, event text, buttons, log; loads images
 src/week7/MapPanel.java     Campus map: gray background, one clickable photo per location
-src/week7/SelfTest.java     Headless automatic test
+test/week7/SelfTest.java    Headless automatic test (not part of the JAR)
 resources/story.txt         All story content
 resources/images/           locations/*, events/*, portrait, seal
 editor/story-editor.html    Browser editor for story.txt (JavaScript, not part of the Java program)

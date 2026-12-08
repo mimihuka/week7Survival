@@ -210,11 +210,7 @@ public class MainFrame extends JFrame {
         }
 
         // ---- 底部日志：ArrayDeque 从栈顶开始遍历，所以最新的一条在最上面 ----
-        String lines = "";
-        for (String line : game.log) {
-            lines += line + "\n";
-        }
-        log.setText(lines);
+        log.setText(String.join("\n", game.log));
         log.setCaretPosition(0); // 滚动到最上面
 
         validate(); // 按钮变了，让 Swing 重新排版
@@ -226,9 +222,19 @@ public class MainFrame extends JFrame {
      * 这样所有按钮共用同一段处理代码，不用为每种按钮写一个类。
      */
     private void addButton(String label, final String kind, final String value) {
-        JButton b = new JButton(label);
+        // 文字可能很长（任务名 + 地点 + 进度 / 质量），所以用 HTML 让它自动换行：
+        // 先算出按钮面板的实际宽度，再把文字限制在这个宽度里。
+        // 高度不写死，用文字排完之后自己的高度，这样不会被截成省略号。
+        int wrap = buttons.getWidth() > 0 ? buttons.getWidth() - 40 : 300;
+        if (wrap < 160) {
+            wrap = 160;
+        }
+        // Swing 的 HTML 对 div 的 width 支持不好，用 <table width> 才能真正限制宽度并自动换行。
+        String html = "<html><table width='" + wrap + "' cellpadding=0 cellspacing=0 border=0><tr><td>"
+                + escape(label) + "</td></tr></table></html>";
+        JButton b = new JButton(html);
         b.setAlignmentX(LEFT_ALIGNMENT);
-        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32)); // 按钮横向占满
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, b.getPreferredSize().height)); // 横向占满，高度自适应
         // 匿名内部类：按钮被点击时 Swing 会调用 actionPerformed
         b.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
@@ -250,6 +256,11 @@ public class MainFrame extends JFrame {
             }
         });
         buttons.add(b);
+    }
+
+    /** HTML 里的 &amp; &lt; &gt; 要转义，否则任务名里有这些符号会显示错。 */
+    private static String escape(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     /** 创建一个只读、自动换行的文字框。 */

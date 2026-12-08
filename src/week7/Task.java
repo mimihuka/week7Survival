@@ -28,13 +28,9 @@ public class Task {
         if (submitted) {
             return;
         }
-        progress = progress + progressDelta;
-        quality = quality + qualityDelta;
-        // 把结果限制在 0~100 之间，不能超过满分，也不能变成负数
-        if (progress > 100) progress = 100;
-        if (progress < 0) progress = 0;
-        if (quality > 100) quality = 100;
-        if (quality < 0) quality = 0;
+        // 结果限制在 0~100 之间：Math.max 保证不小于 0，Math.min 保证不超过 100
+        progress = Math.max(0, Math.min(100, progress + progressDelta));
+        quality = Math.max(0, Math.min(100, quality + qualityDelta));
     }
 
     /** 还能不能继续做：没提交，并且进度或质量还没满。 */

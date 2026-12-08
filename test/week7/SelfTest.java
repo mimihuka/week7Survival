@@ -3,7 +3,9 @@ package week7;
 import java.util.ArrayList;
 
 /**
- * 自动测试，不打开窗口。运行：java -cp build week7.SelfTest
+ * 自动测试，不打开窗口。
+ * 编译：javac -encoding UTF-8 -cp build -d build-test test\week7\SelfTest.java
+ * 运行：java -cp "build;build-test" week7.SelfTest
  * 做法是让电脑随机乱玩很多局，检查游戏每次都能正常走完，没有卡住或报错。
  */
 public class SelfTest {
@@ -41,6 +43,50 @@ public class SelfTest {
                 + lazy.stat("life") * 0.15 + lazy.stat("health") * 0.2
                 + lazy.findTask("T_PROJECT").score() / 10.0);
         check("Project bonus follows its score", lazy.finalScore() == expected);
+
+        // 测试 5：固定日程只会用第一个选项，所以多余的第二选项已经删掉
+        check("Unused second options of fixed schedules are removed",
+                story.events.get("E_LECTURE").options.size() == 1
+                        && story.events.get("E_SWIM").options.size() == 1);
+
+        // 测试 6：钱不够时，地点活动不应该消耗行动次数（以前会白白扣掉一次）
+        Game poor = new Game(story);
+        poor.newGame(3, 3, 3, 3);
+        poor.stats.put("money", 0);
+        poor.moveTo("dining");
+        int before6 = poor.actionsToday;
+        int time6 = poor.time;
+        poor.startAction("E_EAT");
+        check("No money: the action and the time are not used up",
+                poor.actionsToday == before6 && poor.time == time6 && poor.phase == Game.FREE);
+
+        // 测试 7：跨过午夜不应该跳掉一整天。
+        // 周五 23:55 已经做了 2 件事，再做 60 分钟的休息，醒来应该是周六 08:00，不是周日。
+        Game night = new Game(story);
+        night.newGame(3, 3, 3, 3);
+        int savedRate = Game.RANDOM_RATE;
+        Game.RANDOM_RATE = 0;                         // 先关掉随机事件，测试才稳定
+        night.time = 23 * 60 + 55;                    // 周五 23:55
+        night.actionsToday = 2;
+        night.startAction("E_REST");                  // 休息 60 分钟
+        if (night.phase == Game.OPTION) {
+            night.choose(0);
+        }
+        if (night.phase == Game.RESULT) {
+            night.continueGame();
+        }
+        Game.RANDOM_RATE = savedRate;
+        check("Crossing midnight goes to the next 08:00, not the day after",
+                night.time == Game.DAY + Game.START);
+
+        // 测试 8：Project 交掉之后，和它绑定的随机事件不应该再出现
+        Game done = new Game(story);
+        done.newGame(3, 3, 3, 3);
+        Event quota = story.events.get("E_AI_QUOTA");
+        boolean allowedBefore = quota.allows(done);
+        done.findTask("T_PROJECT").submitted = true;
+        check("Random events tied to a submitted task stop appearing",
+                allowedBefore && !quota.allows(done));
 
         System.out.println("Passed " + passed + ", failed " + failed);
         if (failed > 0) {
