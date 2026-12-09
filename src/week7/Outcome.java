@@ -2,17 +2,17 @@ package week7;
 
 import java.util.HashMap;
 
-/** 选项的一个结果：花多少时间，各项数值怎么变，推进或提交哪个任务。 */
+/** One result of an option: how much time it takes, how the stats change, and which task it advances or submits. */
 public class Outcome {
-    public int chance;    // 被抽中的权重，例如两个结果是 80 和 20，就是 80% 和 20%
-    public int minutes;   // 这件事要花多少分钟
-    public String text;   // 显示给玩家的结果文字
-    // 数值变化，例如 "energy" -> -10 表示精力减 10
+    public int chance;    // draw weight, e.g. two outcomes of 80 and 20 mean 80% and 20%
+    public int minutes;   // how many minutes this takes
+    public String text;   // result text shown to the player
+    // Stat changes, e.g. "energy" -> -10 means energy goes down by 10
     public HashMap<String, Integer> stats = new HashMap<String, Integer>();
-    public String taskId;     // 推进哪个任务，不推进就是 null
-    public int progress;      // 任务进度加多少
-    public int quality;       // 任务质量加多少
-    public String submitTask; // 提交哪个任务（截止事件用），不提交就是 null
+    public String taskId;     // task to advance, or null
+    public int progress;      // progress added to the task
+    public int quality;       // quality added to the task
+    public String submitTask; // task to submit (used by deadline events), or null
 
     public Outcome(int chance, int minutes, String text) {
         this.chance = chance;

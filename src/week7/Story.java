@@ -7,52 +7,52 @@ import java.util.HashMap;
 import java.util.Scanner;
 
 /**
- * 游戏的全部剧情内容：任务、地点、日程、结局和事件。
- * 内容写在 resources/story.txt 里（可以用 editor/story-editor.html 编辑），
- * 每行一条记录，字段之间用 | 隔开，空的字段写 -，例如：
+ * All story content of the game: tasks, locations, schedule, endings and events.
+ * The content is in resources/story.txt (editable with editor/story-editor.html),
+ * one record per line, fields separated by |, an empty field written as -, for example:
  *   SCHEDULE | 4 | 13:15 | CS201 Lecture | E_LECTURE
- * 这个类用 Scanner 一行一行读，看第一个字段是什么类型，就创建对应的对象。
+ * This class reads it line by line with a Scanner and creates an object based on the first field (the record type).
  */
 public class Story {
     public ArrayList<Task> tasks = new ArrayList<Task>();
     public ArrayList<Location> locations = new ArrayList<Location>();
     public ArrayList<ScheduleEntry> schedule = new ArrayList<ScheduleEntry>();
-    public ArrayList<Event> randomEvents = new ArrayList<Event>();   // 所有随机事件，抽随机事件时用
-    // 所有事件，按 ID 查找。用 HashMap 是因为游戏里经常要“根据 ID 找事件”，不用每次遍历整个列表
+    public ArrayList<Event> randomEvents = new ArrayList<Event>();   // all random events, used when drawing a random event
+    // All events, looked up by ID. A HashMap is used because the game often finds events by ID, so it does not scan the whole list each time
     public HashMap<String, Event> events = new HashMap<String, Event>();
-    // 结局用三个列表存，同一个下标是同一个结局。文件里按最低分从高到低写
+    // Endings are kept in three lists; the same index is the same ending. The file lists them by minimum score, highest first
     public ArrayList<Integer> endingScores = new ArrayList<Integer>();
     public ArrayList<String> endingTitles = new ArrayList<String>();
     public ArrayList<String> endingTexts = new ArrayList<String>();
 
-    /** 读取 story.txt。打包成 JAR 后文件在 JAR 里面，在 IDE 里运行时在 resources 文件夹里，两种都要支持。 */
+    /** Reads story.txt. In the JAR the file is inside the JAR; when run from an IDE it is in the resources folder. Both are supported. */
     public static Story load() throws Exception {
-        InputStream stream = Story.class.getResourceAsStream("/story.txt"); // 先在 JAR / classpath 里找
+        InputStream stream = Story.class.getResourceAsStream("/story.txt"); // first look in the JAR / classpath
         if (stream != null) {
             return new Story(new Scanner(stream, "UTF-8"));
         }
-        return new Story(new Scanner(new File("resources/story.txt"), "UTF-8")); // 再读项目文件夹里的
+        return new Story(new Scanner(new File("resources/story.txt"), "UTF-8")); // then read the one in the project folder
     }
 
     public Story(Scanner in) {
-        Event event = null;   // 最近读到的事件：后面的 RANDOM 和 OPTION 都属于它
-        Option option = null; // 最近读到的选项：后面的 OUTCOME 都属于它
+        Event event = null;   // last event read: the following RANDOM and OPTION lines belong to it
+        Option option = null; // last option read: the following OUTCOME lines belong to it
         while (in.hasNextLine()) {
             String line = in.nextLine().trim();
             if (line.length() == 0 || line.startsWith("#")) {
-                continue; // 跳过空行和注释
+                continue; // skip blank lines and comments
             }
-            // 按 | 切开。split 的参数是正则表达式，| 在正则里有特殊意思，所以要写成 \\|
+            // Split on |. split takes a regular expression, and | is special in a regex, so it is written as \\|
             String[] f = line.split("\\|");
             for (int i = 0; i < f.length; i++) {
-                f[i] = f[i].trim(); // 去掉每个字段两边的空格
+                f[i] = f[i].trim(); // trim spaces around each field
             }
 
             if (f[0].equals("TASK")) {
-                // TASK | ID | 名称 | 事件 | 地点 | 能力
+                // TASK | ID | name | event | location | ability
                 tasks.add(new Task(f[1], f[2], f[3], f[4], f[5]));
             } else if (f[0].equals("LOCATION")) {
-                // LOCATION | ID | 名称 | x | y | 宽 | 高 | 能做的事（用逗号隔开）
+                // LOCATION | ID | name | x | y | width | height | actions (comma-separated)
                 Location l = new Location(f[1], f[2], toInt(f[3]), toInt(f[4]), toInt(f[5]), toInt(f[6]));
                 if (!f[7].equals("-")) {
                     String[] actions = f[7].split(",");
@@ -62,19 +62,19 @@ public class Story {
                 }
                 locations.add(l);
             } else if (f[0].equals("SCHEDULE")) {
-                // SCHEDULE | 第几天 | 时间 | 名称 | 事件
+                // SCHEDULE | day | time | name | event
                 schedule.add(new ScheduleEntry(toInt(f[1]), f[2], f[3], f[4]));
             } else if (f[0].equals("ENDING")) {
-                // ENDING | 最低分 | 标题 | 文字
+                // ENDING | minimum score | title | text
                 endingScores.add(toInt(f[1]));
                 endingTitles.add(f[2]);
                 endingTexts.add(f[3]);
             } else if (f[0].equals("EVENT")) {
-                // EVENT | ID | 标题 | 开场文字
+                // EVENT | ID | title | opening text
                 event = new Event(f[1], f[2], f[3]);
                 events.put(event.id, event);
             } else if (f[0].equals("RANDOM")) {
-                // RANDOM | 权重 | 条件数值 | 最小值 | 最大值 | 任务条件（没有的写 -）
+                // RANDOM | weight | condition stat | min | max | task condition (- if none)
                 event.weight = toInt(f[1]);
                 if (!f[2].equals("-")) {
                     event.condStat = f[2];
@@ -90,7 +90,7 @@ public class Story {
                 }
                 randomEvents.add(event);
             } else if (f[0].equals("OPTION")) {
-                // OPTION | 按钮文字 | 需要的钱 | 表现类任务（不是就写 -）
+                // OPTION | button text | money required | performance task (- if not)
                 String performance = null;
                 if (!f[3].equals("-")) {
                     performance = f[3];
@@ -104,10 +104,10 @@ public class Story {
         in.close();
     }
 
-    /** OUTCOME | 概率 | 分钟 | 文字 | 数值变化 | 推进任务 | 提交任务 */
+    /** OUTCOME | chance | minutes | text | stat changes | task to advance | task to submit */
     private Outcome readOutcome(String[] f) {
         Outcome o = new Outcome(toInt(f[1]), toInt(f[2]), f[3]);
-        // 数值变化写成 "energy=-10 stress=5"：先按空格切成几项，每项再按 = 切成名字和数字
+        // Stat changes are written like "energy=-10 stress=5": split on spaces, then split each item on = into name and number
         if (!f[4].equals("-")) {
             String[] changes = f[4].split(" ");
             for (int i = 0; i < changes.length; i++) {
@@ -115,7 +115,7 @@ public class Story {
                 o.stats.put(pair[0], toInt(pair[1]));
             }
         }
-        // 推进任务写成 "T_PROJECT 20 8"：任务 ID、进度、质量
+        // Task progress is written like "T_PROJECT 20 8": task ID, progress, quality
         if (!f[5].equals("-")) {
             String[] t = f[5].split(" ");
             o.taskId = t[0];
@@ -132,7 +132,7 @@ public class Story {
         return Integer.parseInt(s.trim());
     }
 
-    /** 按 ID 找地点，找不到返回 null。地点只有 7 个，直接遍历就够了。 */
+    /** Finds a location by ID, or returns null. There are only 7 locations, so a simple loop is enough. */
     public Location location(String id) {
         for (Location l : locations) {
             if (l.id.equals(id)) {

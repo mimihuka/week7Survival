@@ -2,10 +2,10 @@ package week7;
 
 import javax.swing.JOptionPane;
 
-/** 程序入口。运行 java -jar Week7SurvivalTrial.jar 时从这里的 main 开始。 */
+/** Program entry point. Running java -jar Week7SurvivalTrial.jar starts at main here. */
 public class App {
     public static void main(String[] args) {
-        // 1. 读剧情文件。文件找不到或者写错了，就弹窗告诉玩家原因，然后结束程序
+        // 1. Read the story file. If it is missing or malformed, show the reason in a dialog and exit
         Story story;
         try {
             story = Story.load();
@@ -14,7 +14,7 @@ public class App {
                     "Cannot start", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        // 2. 创建游戏和窗口，start() 会先弹出属性分配框，再开始第一局
+        // 2. Create the game and the window; start() first shows the attribute dialog, then begins the first game
         Game game = new Game(story);
         MainFrame frame = new MainFrame(game);
         frame.start();

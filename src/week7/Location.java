@@ -3,14 +3,14 @@ package week7;
 import java.util.ArrayList;
 
 /**
- * 地图上的一个地点，例如宿舍、图书馆。
- * x, y, w, h 是它在 1000 x 680 大小的地图上的位置和大小，画的时候再按窗口缩放。
+ * A location on the map, such as the dorm or the library.
+ * x, y, w, h are its position and size on a 1000 x 680 map; drawing scales them to the window.
  */
 public class Location {
-    public String id;    // 例如 "dorm"，也是图片的文件名
-    public String name;  // 例如 "Dorm"
+    public String id;    // e.g. "dorm"; also the image file name
+    public String name;  // e.g. "Dorm"
     public int x, y, w, h;
-    // 在这里能做的事，存的是事件 ID，例如宿舍有 "E_SLEEP" 和 "E_REST"
+    // Things the player can do here, stored as event IDs, e.g. the dorm has "E_REST"
     public ArrayList<String> actions = new ArrayList<String>();
 
     public Location(String id, String name, int x, int y, int w, int h) {

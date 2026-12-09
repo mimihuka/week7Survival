@@ -3,16 +3,16 @@ package week7;
 import java.util.ArrayList;
 
 /**
- * 事件里的一个选项（界面上就是一个按钮）。
- * 选了以后会从 outcomes 里抽出一个结果。
- * 普通选项按每个结果的 chance 抽；
- * “表现类”选项（例如上台展示）按任务完成度抽，这时 outcomes 必须正好是 好、一般、差 三个。
+ * One option of an event (a button in the UI).
+ * Choosing it draws one result from outcomes.
+ * A normal option draws by each outcome's chance;
+ * a "performance" option (e.g. giving a presentation) draws by task completion, and then outcomes must be exactly three: good, average, poor.
  */
 public class Option {
-    public String text;             // 按钮上的文字
-    public int money;               // 需要多少钱，钱不够这个按钮就不显示
-    public String performanceTask;  // 表现类选项看哪个任务的完成度；普通选项是 null
-    public ArrayList<Outcome> outcomes = new ArrayList<Outcome>(); // 可能出现的结果
+    public String text;             // button text
+    public int money;               // money required; the button is hidden if the player does not have enough
+    public String performanceTask;  // task whose completion a performance option uses; null for a normal option
+    public ArrayList<Outcome> outcomes = new ArrayList<Outcome>(); // possible results
 
     public Option(String text, int money, String performanceTask) {
         this.text = text;

@@ -1,30 +1,30 @@
 package week7;
 
 /**
- * 一条固定日程，例如“周一 13:15 CS201 Lecture”。时间一到就会强制打开对应的事件。
- * 实现 Comparable 是为了能放进 PriorityQueue：队列会自动把时间最早的放在最前面。
+ * A fixed schedule entry, e.g. "Monday 13:15 CS201 Lecture". When the time comes, its event is opened automatically.
+ * It implements Comparable so it can go into a PriorityQueue, which keeps the earliest entry at the front.
  */
 public class ScheduleEntry implements Comparable<ScheduleEntry> {
-    public int time;        // 从 12/04 周五 00:00 开始算的分钟数
-    public String name;     // 显示的名字
-    public String eventId;  // 到点时打开的事件
+    public int time;        // minutes since Friday 12/04 00:00
+    public String name;     // display name
+    public String eventId;  // event opened at this time
 
     /**
-     * @param day   第几天，1 是 12/04 周五，7 是 12/10 周四
-     * @param clock 时间，写成 "13:15" 这样
+     * @param day   day number: 1 is Friday 12/04, 7 is Thursday 12/10
+     * @param clock time of day, written like "13:15"
      */
     public ScheduleEntry(int day, String clock, String name, String eventId) {
-        // 把 "13:15" 拆成 "13" 和 "15" 两部分
+        // Split "13:15" into "13" and "15"
         String[] parts = clock.split(":");
         int hour = Integer.parseInt(parts[0]);
         int minute = Integer.parseInt(parts[1]);
-        // 前面几天的分钟数 + 当天的分钟数，Game.DAY 是一天 1440 分钟
+        // minutes of the earlier days + minutes into this day; Game.DAY is 1440 minutes
         this.time = (day - 1) * Game.DAY + hour * 60 + minute;
         this.name = name;
         this.eventId = eventId;
     }
 
-    /** 比较两个日程谁先发生：返回负数表示 this 更早。PriorityQueue 靠它排序。 */
+    /** Compares which entry happens first: a negative result means this one is earlier. PriorityQueue uses it for ordering. */
     public int compareTo(ScheduleEntry other) {
         return this.time - other.time;
     }

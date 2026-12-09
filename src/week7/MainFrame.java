@@ -28,90 +28,90 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 /**
- * 游戏的主窗口（继承 JFrame）。布局用 BorderLayout：
- *   上（NORTH）：左边头像、名字、时间、金钱；右边五个进度条（学业、压力、精力、生活、健康）
- *   中（CENTER）：地图 MapPanel
- *   右（EAST）：图片、事件文字、按钮
- *   下（SOUTH）：日志
- * 这个类不管游戏规则：按钮按下时调用 Game 的方法，然后 refresh() 按 Game 的新状态重画。
+ * The main game window (extends JFrame). It uses BorderLayout:
+ *   NORTH:  portrait, name, time and money on the left; five progress bars on the right (academic, stress, energy, life, health)
+ *   CENTER: the map (MapPanel)
+ *   EAST:   picture, event text, buttons
+ *   SOUTH:  log
+ * This class has no game rules: a button press calls a Game method, then refresh() redraws from Game's new state.
  */
 public class MainFrame extends JFrame {
     public Game game;
-    private JLabel status = new JLabel();       // 顶部状态栏左边：头像、名字、时间、金钱
-    private JProgressBar[] bars = new JProgressBar[5]; // 顶部右边的五个进度条，顺序和 Game.STAT_KEYS 的前五个一样
-    private JLabel[] barLabels = new JLabel[5];        // 每个进度条左边的文字，例如 "Energy 80"
-    private MapPanel map;                       // 地图
-    private JLabel picture = new JLabel();      // 右上角的图片
-    private JTextArea eventText = textArea();   // 事件文字
-    private JPanel buttons = new JPanel();      // 放按钮的面板
-    private JTextArea log = textArea();         // 底部日志
+    private JLabel status = new JLabel();       // left of the top bar: portrait, name, time, money
+    private JProgressBar[] bars = new JProgressBar[5]; // the five progress bars on the top right, in the same order as the first five Game.STAT_KEYS
+    private JLabel[] barLabels = new JLabel[5];        // text to the left of each bar, e.g. "Energy 80"
+    private MapPanel map;                       // map
+    private JLabel picture = new JLabel();      // picture in the top-right corner
+    private JTextArea eventText = textArea();   // event text
+    private JPanel buttons = new JPanel();      // panel holding the buttons
+    private JTextArea log = textArea();         // log at the bottom
 
     public MainFrame(Game game) {
-        super("Week 7 Survival Trial"); // 窗口标题
+        super("Week 7 Survival Trial"); // window title
         this.game = game;
         map = new MapPanel(this);
-        setDefaultCloseOperation(EXIT_ON_CLOSE); // 关窗口就退出程序
+        setDefaultCloseOperation(EXIT_ON_CLOSE); // closing the window exits the program
 
-        // ---- 顶部状态栏 ----
+        // ---- Top status bar ----
         status.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        status.setText("<html>Time<br>Money</html>"); // 先放两行字，让 pack() 留出两行的高度
-        status.setIcon(icon("characters/student_portrait", 44, 44)); // 左边的学生头像
+        status.setText("<html>Time<br>Money</html>"); // two lines of placeholder text so pack() reserves the height of two lines
+        status.setIcon(icon("characters/student_portrait", 44, 44)); // student portrait on the left
         BufferedImage seal = image("ui/campus_seal");
         if (seal != null) {
-            setIconImage(seal); // 窗口图标用校徽
+            setIconImage(seal); // use the campus seal as the window icon
         }
 
-        // 右边的五个进度条：0~100 的数值用进度条显示，左边一个标签写名字和数字
-        // （系统原生的进度条不一定能在条上显示文字，所以文字单独放在标签里）
-        // GridLayout(0, 3)：每行 3 格，五个自动排成两行
+        // Five progress bars on the right show the 0-100 stats; a label on the left gives the name and number
+        // (native progress bars cannot always show text on the bar, so the text is in a separate label)
+        // GridLayout(0, 3): 3 cells per row, so the five bars fill two rows
         JPanel barPanel = new JPanel(new GridLayout(0, 3, 12, 4));
         barPanel.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         for (int i = 0; i < bars.length; i++) {
-            bars[i] = new JProgressBar(0, 100);   // 最小 0，最大 100
+            bars[i] = new JProgressBar(0, 100);   // minimum 0, maximum 100
             barLabels[i] = new JLabel(Game.STAT_NAMES[i]);
-            barLabels[i].setPreferredSize(new Dimension(85, 20)); // 标签固定宽度，进度条才能对齐
-            JPanel cell = new JPanel(new BorderLayout(4, 0)); // 一格 = 左边标签 + 右边进度条
+            barLabels[i].setPreferredSize(new Dimension(85, 20)); // fixed label width so the bars line up
+            JPanel cell = new JPanel(new BorderLayout(4, 0)); // one cell = label on the left + bar on the right
             cell.add(barLabels[i], BorderLayout.WEST);
             cell.add(bars[i], BorderLayout.CENTER);
             cell.setPreferredSize(new Dimension(200, 20));
             barPanel.add(cell);
         }
-        // 顶部 = 左边文字 + 右边进度条
+        // top = text on the left + progress bars on the right
         JPanel top = new JPanel(new BorderLayout());
         top.add(status, BorderLayout.WEST);
         top.add(barPanel, BorderLayout.EAST);
 
-        // ---- 右边：图片在上，文字在中间，按钮在下 ----
-        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS)); // 按钮竖着排
+        // ---- Right side: picture on top, text in the middle, buttons at the bottom ----
+        buttons.setLayout(new BoxLayout(buttons, BoxLayout.Y_AXIS)); // buttons are stacked vertically
         JPanel right = new JPanel(new BorderLayout(0, 6));
         right.setPreferredSize(new Dimension(340, 476));
         picture.setPreferredSize(new Dimension(340, 190));
         picture.setHorizontalAlignment(JLabel.CENTER);
         right.add(picture, BorderLayout.NORTH);
-        right.add(new JScrollPane(eventText), BorderLayout.CENTER); // 文字太长时可以滚动
+        right.add(new JScrollPane(eventText), BorderLayout.CENTER); // scrollable when the text is long
         right.add(buttons, BorderLayout.SOUTH);
 
-        // ---- 底部日志 ----
+        // ---- Bottom log ----
         JScrollPane logPane = new JScrollPane(log);
         logPane.setPreferredSize(new Dimension(1040, 130));
 
-        // 把四块放进窗口
+        // add the four parts to the window
         add(top, BorderLayout.NORTH);
         add(map, BorderLayout.CENTER);
         add(right, BorderLayout.EAST);
         add(logPane, BorderLayout.SOUTH);
-        pack();                       // 按各部分的大小算出窗口大小
-        setLocationRelativeTo(null);  // 窗口放在屏幕中间
+        pack();                       // size the window from its parts
+        setLocationRelativeTo(null);  // center the window on the screen
     }
 
-    /** 弹出开局窗口：输入名字、分配属性，填好后开始新的一局。 */
+    /** Shows the start dialog: enter a name and assign attributes, then start a new game. */
     public void start() {
         String[] names = {"STEM", "Humanities", "Resilience", "Family Wealth"};
-        // 一直问，直到玩家分配的点数合法，或者点了取消
+        // keep asking until the points are valid or the player cancels
         while (true) {
-            // 做一个两列的面板：左边是说明文字，右边是输入框或 1~5 的数字选择框（默认 3）
+            // Two-column panel: a label on the left, and a text field or a 1-5 number spinner (default 3) on the right
             JPanel panel = new JPanel(new GridLayout(0, 2, 6, 6));
-            // 第一行：名字输入框，默认填上一次的名字（第一次是 "Student"）
+            // first row: name field, filled with the last name used ("Student" the first time)
             JTextField nameField = new JTextField(game.playerName);
             panel.add(new JLabel("Your name"));
             panel.add(nameField);
@@ -121,27 +121,27 @@ public class MainFrame extends JFrame {
                 panel.add(new JLabel(names[i] + " (1-5)"));
                 panel.add(spinners[i]);
             }
-            // 对话框左边的图标用游戏里的学生头像（不传图标的话，Mac 上会显示 Java 自带的图标）
+            // use the student portrait as the dialog icon (without one, Mac shows Java's default icon)
             int answer = JOptionPane.showConfirmDialog(null, panel,
                     "New Game (total at most " + Game.BUDGET + " points)", JOptionPane.OK_CANCEL_OPTION,
                     JOptionPane.PLAIN_MESSAGE, icon("characters/student_portrait", 64, 64));
             if (answer != JOptionPane.OK_OPTION) {
-                System.exit(0); // 点了取消或关掉对话框，就退出游戏
+                System.exit(0); // cancel or closing the dialog exits the game
             }
-            // 读出四个数字，加起来看有没有超过上限
+            // read the four numbers and check that their sum is within the budget
             int[] a = new int[4];
             int total = 0;
             for (int i = 0; i < 4; i++) {
                 a[i] = (Integer) spinners[i].getValue();
                 total += a[i];
             }
-            // 名字去掉前后空格；没填就还用 "Student"
+            // trim the name; keep "Student" if it is empty
             String name = nameField.getText().trim();
             if (name.length() == 0) {
                 name = "Student";
             }
             if (total <= Game.BUDGET) {
-                game.playerName = name; // 要在 newGame 之前设好，开局日志会用到名字
+                game.playerName = name; // must be set before newGame, because the opening log uses the name
                 game.newGame(a[0], a[1], a[2], a[3]);
                 break;
             }
@@ -152,29 +152,29 @@ public class MainFrame extends JFrame {
         refresh();
     }
 
-    /** 地图被点击时，MapPanel 会调用这里。 */
+    /** Called by MapPanel when the map is clicked. */
     public void moveTo(String locationId) {
         game.moveTo(locationId);
         refresh();
     }
 
-    /** 按 Game 现在的状态，把整个界面重新画一遍。每按一次按钮都会调用。 */
+    /** Redraws the whole UI from Game's current state. Called after every button press. */
     public void refresh() {
-        // ---- 顶部左边：名字、时间，第二行是金钱（金钱没有上限，所以不用进度条） ----
+        // ---- Top left: name and time, money on the second line (money has no maximum, so no progress bar) ----
         status.setText("<html><b>" + game.playerName + "  |  " + game.clock() + "</b><br>"
                 + Game.STAT_NAMES[5] + " " + game.stat("money") + "</html>");
 
-        // ---- 顶部右边：五个进度条，值和文字都按 Game 里的数值更新 ----
+        // ---- Top right: five progress bars; values and text follow the stats in Game ----
         for (int i = 0; i < bars.length; i++) {
             int value = game.stat(Game.STAT_KEYS[i]);
             bars[i].setValue(value);
             barLabels[i].setText(Game.STAT_NAMES[i] + " " + value);
         }
 
-        // ---- 右边文字 ----
+        // ---- Right-side text ----
         eventText.setText("[ " + game.title + " ]\n\n" + game.text);
 
-        // ---- 右上图片：事件中优先用这个地点的事件图，没有的话（或者自由时间）用地点照片 ----
+        // ---- Top-right picture: during an event use the event image if there is one; otherwise (or in free time) the location photo ----
         ImageIcon pic = null;
         if (game.phase != Game.FREE) {
             pic = icon("events/" + game.location, 330, 185);
@@ -184,10 +184,10 @@ public class MainFrame extends JFrame {
         }
         picture.setIcon(pic);
 
-        // ---- 按钮：先全部删掉，再按当前状态重新加 ----
+        // ---- Buttons: remove them all, then add them again for the current state ----
         buttons.removeAll();
         if (game.phase == Game.FREE) {
-            // 自由时间：每个还能做的任务一个按钮，再加上当前地点能做的事
+            // Free time: one button per task that can still be worked on, plus the actions at the current location
             for (Task t : game.tasks) {
                 if (t.canWork()) {
                     String where = game.story.location(t.locationId).name;
@@ -198,7 +198,7 @@ public class MainFrame extends JFrame {
                 addButton(game.story.events.get(id).title, "action", id);
             }
         } else if (game.phase == Game.OPTION) {
-            // 事件中：每个选项一个按钮，value 记住它是第几个
+            // In an event: one button per option; value remembers its index
             ArrayList<Option> options = game.availableOptions();
             for (int i = 0; i < options.size(); i++) {
                 addButton(options.get(i).text, "choose", "" + i);
@@ -209,33 +209,33 @@ public class MainFrame extends JFrame {
             addButton("Play Again", "again", "");
         }
 
-        // ---- 底部日志：ArrayDeque 从栈顶开始遍历，所以最新的一条在最上面 ----
+        // ---- Bottom log: ArrayDeque iterates from the top of the stack, so the newest entry is first ----
         log.setText(String.join("\n", game.log));
-        log.setCaretPosition(0); // 滚动到最上面
+        log.setCaretPosition(0); // scroll to the top
 
-        validate(); // 按钮变了，让 Swing 重新排版
-        repaint();  // 重画（包括地图）
+        validate(); // buttons changed, so let Swing lay out again
+        repaint();  // repaint (including the map)
     }
 
     /**
-     * 加一个按钮。kind 说明按下去要做什么，value 是对应的任务 ID / 事件 ID / 选项序号。
-     * 这样所有按钮共用同一段处理代码，不用为每种按钮写一个类。
+     * Adds a button. kind says what it does when pressed; value is the matching task ID / event ID / option index.
+     * This way all buttons share one handler, instead of one class per button type.
      */
     private void addButton(String label, final String kind, final String value) {
-        // 文字可能很长（任务名 + 地点 + 进度 / 质量），所以用 HTML 让它自动换行：
-        // 先算出按钮面板的实际宽度，再把文字限制在这个宽度里。
-        // 高度不写死，用文字排完之后自己的高度，这样不会被截成省略号。
+        // The text can be long (task name + location + progress / quality), so HTML is used to wrap it:
+        // first get the actual width of the button panel, then limit the text to that width.
+        // The height is not fixed; it is the height of the laid-out text, so it is never cut off with an ellipsis.
         int wrap = buttons.getWidth() > 0 ? buttons.getWidth() - 40 : 300;
         if (wrap < 160) {
             wrap = 160;
         }
-        // Swing 的 HTML 对 div 的 width 支持不好，用 <table width> 才能真正限制宽度并自动换行。
+        // Swing's HTML handles div width poorly; <table width> actually limits the width and wraps the text.
         String html = "<html><table width='" + wrap + "' cellpadding=0 cellspacing=0 border=0><tr><td>"
                 + escape(label) + "</td></tr></table></html>";
         JButton b = new JButton(html);
         b.setAlignmentX(LEFT_ALIGNMENT);
-        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, b.getPreferredSize().height)); // 横向占满，高度自适应
-        // 匿名内部类：按钮被点击时 Swing 会调用 actionPerformed
+        b.setMaximumSize(new Dimension(Integer.MAX_VALUE, b.getPreferredSize().height)); // full width, height fits the content
+        // anonymous inner class: Swing calls actionPerformed when the button is clicked
         b.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 if (kind.equals("task")) {
@@ -247,7 +247,7 @@ public class MainFrame extends JFrame {
                 } else if (kind.equals("continue")) {
                     game.continueGame();
                 } else {
-                    // 再来一局：先藏起窗口，重新分配属性
+                    // play again: hide the window first, then assign attributes again
                     setVisible(false);
                     start();
                     return;
@@ -258,12 +258,12 @@ public class MainFrame extends JFrame {
         buttons.add(b);
     }
 
-    /** HTML 里的 &amp; &lt; &gt; 要转义，否则任务名里有这些符号会显示错。 */
+    /** Escapes &amp; &lt; &gt; for HTML, otherwise task names with these symbols display wrongly. */
     private static String escape(String s) {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /** 创建一个只读、自动换行的文字框。 */
+    /** Creates a read-only text area with word wrap. */
     private static JTextArea textArea() {
         JTextArea a = new JTextArea();
         a.setEditable(false);
@@ -272,18 +272,18 @@ public class MainFrame extends JFrame {
         return a;
     }
 
-    // ================= 图片 =================
+    // ================= Images =================
 
-    // 读过的图片存起来，下次直接用，不用每次都从硬盘读（key 是图片名字）
+    // cache of loaded images so they are not read from disk every time (key is the image name)
     private static HashMap<String, BufferedImage> images = new HashMap<String, BufferedImage>();
 
     /**
-     * 读 resources/images 里的一张图片，name 不带扩展名，例如 "locations/dorm"。
-     * 依次试 .jpg .jpeg .png；先在 JAR 里找，找不到再到项目文件夹里找。找不到返回 null。
+     * Reads an image from resources/images; name has no extension, e.g. "locations/dorm".
+     * Tries .jpg, .jpeg and .png in turn; looks in the JAR first, then in the project folder. Returns null if not found.
      */
     public static BufferedImage image(String name) {
         if (images.containsKey(name)) {
-            return images.get(name); // 读过了，直接返回
+            return images.get(name); // already loaded, return it
         }
         BufferedImage result = null;
         String[] extensions = {".jpg", ".jpeg", ".png"};
@@ -291,29 +291,29 @@ public class MainFrame extends JFrame {
             try {
                 InputStream in = MainFrame.class.getResourceAsStream("/images/" + name + extensions[i]);
                 if (in != null) {
-                    result = ImageIO.read(in);   // 在 JAR 里找到了
+                    result = ImageIO.read(in);   // found in the JAR
                     in.close();
                 } else {
                     File file = new File("resources/images/" + name + extensions[i]);
                     if (file.isFile()) {
-                        result = ImageIO.read(file); // 在项目文件夹里找到了
+                        result = ImageIO.read(file); // found in the project folder
                     }
                 }
             } catch (Exception e) {
-                result = null; // 图片坏了就当没有，界面那里会留空
+                result = null; // treat a broken image as missing; the UI leaves the space empty
             }
         }
-        images.put(name, result); // 找不到也记下来（存 null），下次就不用再找
+        images.put(name, result); // also remember a missing image (store null) so we do not search again
         return result;
     }
 
-    /** 把图片按原来的比例缩小，放进 w x h 的框里；没有图片返回 null。 */
+    /** Scales an image down, keeping its aspect ratio, to fit a w x h box; returns null if there is no image. */
     public static ImageIcon icon(String name, int w, int h) {
         BufferedImage img = image(name);
         if (img == null) {
             return null;
         }
-        // 宽和高各自的缩放比例，取小的那个，保证整张图都放得下
+        // take the smaller of the width and height ratios so the whole image fits
         double k = Math.min((double) w / img.getWidth(), (double) h / img.getHeight());
         int newW = (int) (img.getWidth() * k);
         int newH = (int) (img.getHeight() * k);

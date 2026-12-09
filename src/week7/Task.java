@@ -1,19 +1,19 @@
 package week7;
 
 /**
- * 一项作业（Final Project、Presentation、Simulation）。
- * 每做一次会增加“进度”和“质量”，两个都在 0~100 之间。
- * 到截止时间会被提交，提交以后就不能再改了。
+ * An assignment (Final Project, Presentation, Simulation).
+ * Each work session adds "progress" and "quality", both between 0 and 100.
+ * It is submitted at its deadline and cannot change after that.
  */
 public class Task {
-    public String id;          // 在 story.txt 里用的名字，例如 "T_PROJECT"
-    public String name;        // 显示给玩家看的名字
-    public String eventId;     // 点“做任务”按钮时打开哪个事件
-    public String locationId;  // 要在哪个地点做（不在的话会先走过去）
-    public String ability;     // 吃哪项能力的加成："stem"（理科）或 "humanities"（文科）
-    public int progress = 0;   // 进度 0~100
-    public int quality = 0;    // 质量 0~100
-    public boolean submitted = false; // 是否已经提交
+    public String id;          // name used in story.txt, e.g. "T_PROJECT"
+    public String name;        // name shown to the player
+    public String eventId;     // event opened by the "work on task" button
+    public String locationId;  // location where it is done (the player walks there first if elsewhere)
+    public String ability;     // ability that gives a bonus: "stem" (science) or "humanities"
+    public int progress = 0;   // progress 0-100
+    public int quality = 0;    // quality 0-100
+    public boolean submitted = false; // whether it has been submitted
 
     public Task(String id, String name, String eventId, String locationId, String ability) {
         this.id = id;
@@ -23,22 +23,22 @@ public class Task {
         this.ability = ability;
     }
 
-    /** 增加进度和质量。已经提交的任务不会再变。 */
+    /** Adds progress and quality. A submitted task no longer changes. */
     public void add(int progressDelta, int qualityDelta) {
         if (submitted) {
             return;
         }
-        // 结果限制在 0~100 之间：Math.max 保证不小于 0，Math.min 保证不超过 100
+        // Keep the result within 0-100: Math.max keeps it >= 0, Math.min keeps it <= 100
         progress = Math.max(0, Math.min(100, progress + progressDelta));
         quality = Math.max(0, Math.min(100, quality + qualityDelta));
     }
 
-    /** 还能不能继续做：没提交，并且进度或质量还没满。 */
+    /** Whether it can still be worked on: not submitted, and progress or quality is below 100. */
     public boolean canWork() {
         return !submitted && (progress < 100 || quality < 100);
     }
 
-    /** 完成度 = 进度和质量的平均值。展示的好坏、最后的加分都看它。 */
+    /** Completion = average of progress and quality. It decides how presentations go and the final bonus. */
     public int score() {
         return (progress + quality) / 2;
     }
